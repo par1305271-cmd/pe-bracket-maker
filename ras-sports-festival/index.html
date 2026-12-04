@@ -405,11 +405,22 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .sb-vest { font-size: clamp(10px, .95vw, 15px); font-weight: 800; letter-spacing: .3em; text-transform: uppercase; opacity: .85; }
 .sb-name { font-size: clamp(20px, 2.3vw, 40px); font-weight: 900; letter-spacing: -.025em; line-height: 1.15; margin-top: 2px; }
 .sb-num {
-  font-size: clamp(64px, 10.5vw, 180px); font-weight: 900; line-height: .9; letter-spacing: -.055em;
-  text-align: center; font-variant-numeric: tabular-nums; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .22));
-  transition: transform .12s ease, color .12s ease; margin: clamp(2px, .5vw, 10px) 0;
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  font-size: min(clamp(60px, 13vw, 240px), 27vh); font-weight: 900; line-height: .86; letter-spacing: -.055em;
+  text-align: center; font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, .6),
+    0 3px 0 rgba(0, 0, 0, .18),
+    0 6px 0 rgba(0, 0, 0, .14),
+    0 9px 0 rgba(0, 0, 0, .10),
+    0 12px 1px rgba(0, 0, 0, .07),
+    0 16px 28px rgba(0, 0, 0, .40);
+  transition: transform .12s ease, color .12s ease, text-shadow .12s ease;
+  margin: clamp(2px, .5vw, 8px) 0;
 }
-.sb-num.bump { transform: scale(1.14); color: #ffe066; }
+.vb-side .sb-num { font-size: min(clamp(72px, 18vw, 330px), 42vh); }
+.sb-num.bump { transform: scale(1.16) translateY(-2px); color: #ffe066;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .7), 0 4px 0 rgba(0, 0, 0, .20), 0 8px 0 rgba(0, 0, 0, .15), 0 12px 0 rgba(0, 0, 0, .10), 0 22px 36px rgba(0, 0, 0, .45); }
 .sb-acts { display: flex; flex-direction: column; gap: clamp(5px, .6vw, 9px); }
 .sb-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
@@ -460,7 +471,8 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 /* 킨볼 점수판 */
 .kb-body { grid-template-rows: auto 1fr; }
 .kb-timer { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.6vw, 24px); flex-wrap: wrap; }
-.kb-clock { font-size: clamp(32px, 4.6vw, 74px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.kb-clock { font-size: clamp(32px, 4.6vw, 74px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, .95), 0 3px 1px rgba(22, 26, 34, .12), 0 8px 18px rgba(22, 26, 34, .18); }
 .kb-clock.late { color: var(--warn); }
 .kb-clock.over { color: var(--danger); }
 .kb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, .9vw, 16px); min-height: 0; }
