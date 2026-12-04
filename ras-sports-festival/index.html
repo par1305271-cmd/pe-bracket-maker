@@ -373,6 +373,79 @@ footer.site .col { display: flex; flex-direction: column; gap: 3px; font-size: .
 footer.site .col .label { margin-bottom: 4px; }
 footer.site .col b { color: var(--ink-2); font-weight: 800; }
 
+/* ===== 경기 점수판 (배구 · 킨볼) — 전체화면 ===== */
+.board {
+  position: fixed; inset: 0; z-index: 110; display: none; flex-direction: column;
+  padding: 16px clamp(14px, 2vw, 30px) clamp(12px, 1.6vw, 22px);
+  background:
+    radial-gradient(900px 480px at 82% 6%, #eef0ff 0%, rgba(238, 240, 255, 0) 70%),
+    radial-gradient(700px 420px at 4% 96%, #fff3de 0%, rgba(255, 243, 222, 0) 68%),
+    var(--paper);
+}
+.board.on { display: flex; }
+.board::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, var(--blue) 0%, #7b5cf0 46%, var(--amber) 100%); }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.board-head h2 { font-size: clamp(17px, 1.7vw, 26px); display: flex; align-items: center; gap: 10px; }
+.board-head .meta { color: var(--ink-3); font-size: clamp(12px, 1vw, 15px); font-weight: 700; }
+.board-body { flex: 1; min-height: 0; display: grid; gap: clamp(10px, 1.2vw, 20px); margin-top: 12px; }
+.board-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; }
+.board-note { text-align: center; font-weight: 800; color: var(--blue-ink); font-size: clamp(14px, 1.2vw, 19px); min-height: 1.5em; }
+.board-note.warn { color: var(--warn); }
+
+/* 배구 점수판 */
+.vb-body { grid-template-columns: minmax(214px, 19%) 1fr; }
+@media (max-width: 880px) { .vb-body { grid-template-columns: 1fr; } .vb-rot { flex-direction: row; } .vb-rot .rot-card { flex: 1 1 0; min-width: 0; } }
+.vb-rot { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+.rot-card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: 10px 12px; box-shadow: var(--shadow-s); }
+.rot-card.serving { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.rot-card h4 { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 7px; font-size: clamp(13px, 1vw, 16px); }
+.rot-card ol { list-style: none; margin: 0; padding: 0; }
+.rot-card li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: clamp(13px, 1.05vw, 17px); color: var(--ink-3); font-weight: 600; }
+.rot-card li .n { min-width: 1.5em; text-align: right; font-weight: 800; font-size: .85em; opacity: .8; }
+.rot-card li.now { background: var(--blue); color: #fff; font-weight: 900; font-size: clamp(16px, 1.45vw, 23px); box-shadow: var(--shadow-blue); }
+.rot-card li.next { background: var(--blue-soft); color: var(--ink); font-weight: 800; }
+.vb-score { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(10px, 1.4vw, 24px); align-items: stretch; min-height: 0; }
+.vb-side { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(5px, .7vw, 12px); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); padding: clamp(12px, 1.4vw, 24px); box-shadow: var(--shadow-s); }
+.vb-side .cap { position: absolute; top: 0; left: 0; right: 0; height: 9px; }
+.vb-side.serving { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.vb-side .num { font-size: clamp(66px, 13vw, 200px); font-weight: 900; letter-spacing: -.06em; line-height: .88; }
+.vb-side .server { font-size: clamp(15px, 1.6vw, 26px); font-weight: 900; color: var(--blue-ink); min-height: 1.6em; text-align: center; }
+.vb-side.serving .server { background: var(--blue-soft); border: 1px solid var(--blue-line); border-radius: var(--r-pill); padding: 4px 18px; }
+.vb-side .server .muted { font-weight: 700; }
+.vb-side .btn { width: min(100%, 330px); }
+.vb-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-weight: 900; font-size: clamp(18px, 1.8vw, 30px); }
+.vb-win { text-align: center; font-size: clamp(18px, 1.9vw, 30px); font-weight: 900; }
+
+/* 킨볼 점수판 */
+.kb-body { grid-template-rows: auto 1fr; }
+.kb-timer { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.6vw, 24px); flex-wrap: wrap; }
+.kb-clock { font-size: clamp(36px, 5.2vw, 82px); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+.kb-clock.late { color: var(--warn); }
+.kb-clock.over { color: var(--danger); }
+.kb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, 1vw, 16px); min-height: 0; }
+@media (max-width: 980px) { .kb-grid { grid-template-columns: repeat(2, 1fr); } }
+.kb-team { display: flex; flex-direction: column; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-s); min-height: 0; }
+.kb-team .top { padding: 9px 12px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kb-team .top .vest { font-size: clamp(10px, .8vw, 13px); letter-spacing: .16em; font-weight: 800; opacity: .9; }
+.kb-team .top .cls { font-size: clamp(16px, 1.5vw, 24px); font-weight: 900; letter-spacing: -.02em; }
+.kb-team .pts { text-align: center; font-size: clamp(46px, 7.2vw, 116px); font-weight: 900; letter-spacing: -.06em; line-height: 1; padding: clamp(4px, .9vw, 14px) 0 0; }
+.kb-team .zone { padding: clamp(6px, .8vw, 12px) 10px 10px; display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+.kb-team .zone .btn { width: 100%; }
+.kb-team .fouls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kb-team .fouls .btn { min-height: 46px; padding: 4px 6px; font-size: clamp(11px, .88vw, 14px); flex-direction: column; gap: 0; line-height: 1.25; }
+.kb-team .fouls .btn b { font-size: 1.35em; }
+.kb-team .meter { display: flex; gap: 4px; justify-content: center; align-items: center; min-height: 14px; }
+.kb-team .meter i { width: 15px; height: 8px; border-radius: 3px; background: var(--surface-3); }
+.kb-team .meter i.on { background: var(--warn); }
+.kb-team .meter span { font-size: .72em; color: var(--ink-3); font-weight: 800; margin-left: 4px; }
+.kb-team.out { opacity: .6; }
+.kb-team.out .top { filter: grayscale(.5) brightness(.68); }
+.kb-team.out .pts { color: var(--ink-3); }
+.kb-rank { background: var(--ink); color: #fff; border-radius: 7px; padding: 2px 9px; font-size: clamp(11px, .9vw, 14px); font-weight: 900; }
+.kb-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); }
+.kb-setup .sc { border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 12px; background: var(--surface); }
+.kb-setup .sc .sw { height: 10px; border-radius: 5px; margin-bottom: 8px; }
+
 @media (prefers-reduced-motion: reduce) {
   .timer.ended, tr.hl, #scoreboard .sb-row.hl, .lottery-stage .big.spin, section.tab.enter, .modal { animation: none; }
   .btn, .match, nav.tabs button, #scoreboard .bar, .timer { transition: none; }
@@ -384,7 +457,7 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { background: #fff !important; font-size: 11px; }
-  header.top, .score-strip, nav.tabs, footer.site, .no-print, #warn-banner, #backup-banner, .btn, .gear-btn { display: none !important; }
+  header.top, .score-strip, nav.tabs, footer.site, .no-print, #warn-banner, #backup-banner, .btn, .gear-btn, .board, #scoreboard { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   section.tab { display: none; }
   section.tab.active { display: block; animation: none; }
@@ -494,6 +567,9 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
   <div class="sb-rows" id="sb-rows"></div>
   <div class="sb-foot">시상: 1위 120,000원 · 2위 90,000원 · 3위 60,000원 상품권</div>
 </div>
+
+<div id="vol-board" class="board" aria-live="polite"></div>
+<div id="kin-board" class="board" aria-live="polite"></div>
 
 <div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
 
@@ -1019,9 +1095,9 @@ function defaultState() {
       timer: { r1: 7, later: 8, vol: 11, kin: 14 }
     },
     bad: { teams: [], bracket: null, results: {}, third: null, undo: [], redo: [] },
-    vol: { games: [null, null, null, null, null, null], manual: {} },
+    vol: { games: [null, null, null, null, null, null], manual: {}, live: null },
     laser: { scores: { c1: [null, null, null, null, null, null, null], c2: [null, null, null, null, null, null, null], c3: [null, null, null, null, null, null, null], c4: [null, null, null, null, null, null, null] }, manual: {} },
-    kin: { rounds: [{}, {}, {}] },
+    kin: { rounds: [{}, {}, {}], live: null },
     overall: { overrides: {}, extra: { c1: 0, c2: 0, c3: 0, c4: 0 }, cheer: { c1: 0, c2: 0, c3: 0, c4: 0 }, manualRank: {} },
     lottery: { winners: [] },
     ui: { tab: 'bad' },
@@ -1816,7 +1892,25 @@ function resolveTieGroup(group, played, st) {
 
 TAB_RENDERERS.vol = function (root) {
   var stnd = volStandings();
-  var html = '<div class="card no-print"><h2>배구 리그전 · 점수 입력</h2>' +
+  var lv = S.vol.live;
+  var nextGi = 0;
+  for (var vi = 0; vi < 6; vi++) { if (!S.vol.games[vi]) { nextGi = vi; break; } }
+  var dft = volGameTeams(nextGi);
+  var html = '<div class="card no-print"><h2>점수판으로 경기 진행</h2>' +
+    '<p class="hint">반 두 개를 고르고 [경기 진행]을 누르면 전체화면 점수판이 열립니다. 서브 순서를 넣어 두면 지금 서브할 학생이 크게 표시되고, 서브권이 넘어갈 때마다 다음 학생으로 자동으로 넘어갑니다. 경기가 끝나면 아래 리그표에 바로 반영됩니다.</p>' +
+    (lv
+      ? '<div class="banner info">진행 중인 경기가 있습니다 · ' + (lv.gi + 1) + '경기 ' + badge(lv.a) + ' <b>' + lv.sa + '</b> : <b>' + lv.sb + '</b> ' + badge(lv.b) + (lv.ended ? ' <span class="tag ok">종료</span>' : '') +
+        '<div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="btn-vb-resume">점수판 열기</button>' +
+        '<button type="button" class="btn danger" id="btn-vb-drop">진행 중인 경기 지우기</button></div></div>'
+      : '<div class="row" style="align-items:flex-end">' +
+        '<label class="field">왼쪽 반<select id="vb-a">' + CLASS_IDS.map(function (c) { return '<option value="' + c + '"' + (c === dft.a ? ' selected' : '') + '>' + esc(classById(c).name) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="field">오른쪽 반<select id="vb-b">' + CLASS_IDS.map(function (c) { return '<option value="' + c + '"' + (c === dft.b ? ' selected' : '') + '>' + esc(classById(c).name) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="field">목표 점수<input type="number" inputmode="numeric" min="1" id="vb-target" value="15"></label>' +
+        '<label class="field">상한(캡)<input type="number" inputmode="numeric" min="0" id="vb-cap" value="17"></label>' +
+        '<button type="button" class="btn big primary" id="vb-start">경기 진행</button></div>' +
+        '<p class="hint" style="margin-top:8px">목표 점수에 닿아도 2점 차가 아니면 듀스로 이어집니다. 상한을 넣으면 그 점수에 먼저 닿는 팀이 이기고, 0으로 두면 2점 차가 날 때까지 계속합니다. 리그 6경기에 있는 조합만 진행할 수 있습니다.</p>') +
+    '</div>';
+  html += '<div class="card no-print"><h2>배구 리그전 · 점수 입력</h2>' +
     '<p class="hint">15점 랠리포인트 단판 (14:14면 2점 차, 17점 캡). 양 팀 점수를 숫자로 입력하면 승자가 자동 판정됩니다. 동점은 저장되지 않습니다.</p>' +
     '<div class="table-wrap"><table><tr><th>경기</th><th>대진</th><th>점수</th><th>결과</th><th>몰수</th></tr>' +
     S.vol.games.map(function (g, i) {
@@ -1869,6 +1963,16 @@ TAB_RENDERERS.vol = function (root) {
     el.onchange = function () { if (el.value === '') delete S.vol.manual[el.dataset.volManual]; else S.vol.manual[el.dataset.volManual] = num(el.value); commit(); };
   });
   var mc = $('#btn-vol-manual-clear', root); if (mc) mc.onclick = function () { S.vol.manual = {}; commit(); };
+  var vbs = $('#vb-start', root);
+  if (vbs) vbs.onclick = function () {
+    volStartGame($('#vb-a', root).value, $('#vb-b', root).value, num($('#vb-target', root).value, 15), num($('#vb-cap', root).value, 0));
+  };
+  var vbr = $('#btn-vb-resume', root); if (vbr) vbr.onclick = openVolBoard;
+  var vbd = $('#btn-vb-drop', root);
+  if (vbd) vbd.onclick = function () {
+    if (!confirm('진행 중인 점수판을 지울까요? 리그표에는 저장되지 않습니다.')) return;
+    S.vol.live = null; commit();
+  };
   $('#btn-print-vol', root).onclick = function () { printSection('print-vol'); };
   $('#btn-png-vol', root).onclick = exportVolPng;
 };
@@ -1975,7 +2079,27 @@ function kinValidate(rd) {
 }
 TAB_RENDERERS.kin = function (root) {
   var kp = kinPoints();
-  var html = '<div class="card"><h2>킨볼 · 1·2·3조 순위 입력</h2>' +
+  var kl = S.kin.live;
+  var nextRound = 0;
+  for (var ki = 0; ki < 3; ki++) { if (!S.kin.rounds[ki][1]) { nextRound = ki; break; } }
+  var html = '<div class="card"><h2>점수판으로 경기 진행</h2>' +
+    '<p class="hint">조를 고르고 네 가지 조끼 색에 반을 배정하면 전체화면 점수판이 열립니다. 실책을 누르면 나머지 팀이 각 1점씩 올라가고, 다운 히트·숏 히트가 2회 쌓일 때마다 자동으로 실책 처리됩니다. 탈락시킨 팀은 어둡게 바뀌고 점수가 멈춥니다.</p>' +
+    (kl
+      ? '<div class="banner info">진행 중인 경기가 있습니다 · ' + (kl.round + 1) + '조 ' +
+        KIN_COLORS.map(function (c) { return esc(classById(kl.teams[c.key]).name) + ' <b>' + kl.score[c.key] + '</b>'; }).join(' · ') +
+        '<div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="btn-kb-resume">점수판 열기</button>' +
+        '<button type="button" class="btn danger" id="btn-kb-drop">진행 중인 경기 지우기</button></div></div>'
+      : '<div class="row" style="align-items:flex-end;margin-bottom:12px"><label class="field">어느 조 경기인가요<select id="kb-round">' +
+        [0, 1, 2].map(function (i) { return '<option value="' + i + '"' + (i === nextRound ? ' selected' : '') + '>' + (i + 1) + '조</option>'; }).join('') +
+        '</select></label><button type="button" class="btn big primary" id="kb-start">경기 시작</button></div>' +
+        '<div class="kb-setup">' + KIN_COLORS.map(function (c, i) {
+          return '<div class="sc"><div class="sw" style="background:' + c.hex + '"></div>' +
+            '<label class="field">' + c.name + ' 조끼를 입는 반<select data-kb-set="' + c.key + '">' +
+            CLASS_IDS.map(function (cid) { return '<option value="' + cid + '"' + (CLASS_IDS[i] === cid ? ' selected' : '') + '>' + esc(classById(cid).name) + '</option>'; }).join('') +
+            '</select></label></div>';
+        }).join('') + '</div>') +
+    '</div>';
+  html += '<div class="card"><h2>킨볼 · 1·2·3조 순위 입력</h2>' +
     '<div class="banner info">경기 규칙: 4개 반 동시 경기 → <b>10분 경과</b> 최저점 탈락(4위) → <b>12분 경과</b> 최저점 탈락(3위) → <b>14분 종료</b> 시 최고점 1위, 나머지 2위. 학급을 1·2·3조로 나눠 총 3번 진행하고 점수를 반별로 누적합니다 (반 최대 ' + (S.settings.pts.kin[0] * 3) + '점).</div>' +
     '<div class="grid2">' + S.kin.rounds.map(function (rd, ri) {
       var picked = [1, 2, 3, 4].map(function (r) { return rd[r]; }).filter(Boolean);
@@ -1994,6 +2118,18 @@ TAB_RENDERERS.kin = function (root) {
     '<div class="card"><h2>킨볼 반별 누적 점수</h2><div class="table-wrap"><table><tr><th>반</th><th>1조</th><th>2조</th><th>3조</th><th>합계</th></tr>' +
     CLASS_IDS.map(function (c) { return '<tr><td>' + badge(c) + '</td>' + [0, 1, 2].map(function (i) { return '<td>' + (kp.rounds[i][c] || 0) + '</td>'; }).join('') + '<td><b>' + fmt(kp.total[c]) + '</b></td></tr>'; }).join('') + '</table></div></div>';
   root.innerHTML = html;
+  var kbs = $('#kb-start', root);
+  if (kbs) kbs.onclick = function () {
+    var teams = {};
+    $all('[data-kb-set]', root).forEach(function (s) { teams[s.dataset.kbSet] = s.value; });
+    kinStart(num($('#kb-round', root).value), teams);
+  };
+  var kbr = $('#btn-kb-resume', root); if (kbr) kbr.onclick = openKinBoard;
+  var kbd = $('#btn-kb-drop', root);
+  if (kbd) kbd.onclick = function () {
+    if (!confirm('진행 중인 점수판을 지울까요? 킨볼 집계에는 저장되지 않습니다.')) return;
+    S.kin.live = null; commit();
+  };
   $all('[data-kin-pick]', root).forEach(function (el) {
     el.onclick = function () {
       var p = el.dataset.kinPick.split(':'), ri = num(p[0]), c = p[1]; var rd = S.kin.rounds[ri];
@@ -2677,6 +2813,391 @@ function renderHeroDecor() {
 /* ===================================================================
    시작
    =================================================================== */
+/* ===================================================================
+   경기 점수판 공통
+   =================================================================== */
+function requestFullView() { try { var d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(function () {}); } catch (e) {} }
+function exitFullView() { try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {} }
+
+/* ===================================================================
+   배구 점수판 — 랠리포인트, 사이드아웃 때만 서브 회전
+   =================================================================== */
+function volPairIndex(a, b) {
+  for (var i = 0; i < 6; i++) { var t = volGameTeams(i); if ((t.a === a && t.b === b) || (t.a === b && t.b === a)) return i; }
+  return -1;
+}
+function volStartGame(a, b, target, cap) {
+  if (a === b) { alert('서로 다른 두 반을 고르세요.'); return; }
+  var gi = volPairIndex(a, b);
+  if (gi < 0) { alert('리그 6경기에 없는 대진입니다. 다른 조합을 고르세요.'); return; }
+  if (S.vol.games[gi] && !confirm((gi + 1) + '경기는 이미 점수가 들어 있습니다. 경기가 끝나면 그 점수를 덮어씁니다. 계속할까요?')) return;
+  S.vol.live = {
+    gi: gi, a: a, b: b, target: Math.max(1, num(target, 15)), cap: num(cap, 0) > 0 ? num(cap, 0) : 0,
+    sa: 0, sb: 0, serve: 'a', rot: { a: [], b: [] }, idx: { a: 0, b: 0 }, hist: [], ended: false
+  };
+  commit({ noRender: true });
+  openVolBoard();
+}
+function volLiveOver(L) {
+  var hi = Math.max(L.sa, L.sb), lo = Math.min(L.sa, L.sb);
+  if (L.cap && hi >= L.cap) return true;
+  return hi >= L.target && hi - lo >= 2;
+}
+function volSnap(L) { return JSON.stringify({ sa: L.sa, sb: L.sb, serve: L.serve, idx: L.idx, ended: L.ended }); }
+function volRestore(L, s) { L.sa = s.sa; L.sb = s.sb; L.serve = s.serve; L.idx = s.idx; L.ended = s.ended; }
+function volServerName(side) {
+  var L = S.vol.live, r = (L.rot[side] || []);
+  if (!r.length) return '';
+  return r[L.idx[side] % r.length] || '';
+}
+function volNextName(side) {
+  var L = S.vol.live, r = (L.rot[side] || []);
+  if (!r.length) return '';
+  return r[(L.idx[side] + 1) % r.length] || '';
+}
+function volPoint(side) {
+  var L = S.vol.live; if (!L || L.ended) return;
+  L.hist.push(volSnap(L)); if (L.hist.length > 300) L.hist.shift();
+  if (side === 'a') L.sa++; else L.sb++;
+  if (L.serve !== side) {                      // 사이드아웃: 서브권을 가져온 팀만 한 칸 회전
+    L.serve = side;
+    var r = L.rot[side] || [];
+    if (r.length) L.idx[side] = (L.idx[side] + 1) % r.length;
+  }
+  if (volLiveOver(L)) { L.ended = true; alarm(); } else beep(880, .07, .12);
+  saveState(); renderVolBoard();
+}
+function volUndoPoint() {
+  var L = S.vol.live; if (!L || !L.hist.length) return;
+  volRestore(L, JSON.parse(L.hist.pop()));
+  saveState(); renderVolBoard();
+}
+function volShiftServer(side, dir) {
+  var L = S.vol.live; if (!L) return;
+  var r = L.rot[side] || []; if (!r.length) return;
+  L.idx[side] = (L.idx[side] + (dir > 0 ? 1 : r.length - 1)) % r.length;
+  saveState(); renderVolBoard();
+}
+function volSwapServe() {
+  var L = S.vol.live; if (!L || L.ended) return;
+  L.serve = L.serve === 'a' ? 'b' : 'a';
+  saveState(); renderVolBoard();
+}
+function volEditRotation() {
+  var L = S.vol.live; if (!L) return;
+  openModal('<h2>서브 순서 입력</h2><p class="hint">한 줄에 한 명씩, 서브를 넣을 차례대로 적습니다. 경기 중에도 고칠 수 있습니다.</p>' +
+    ['a', 'b'].map(function (side) {
+      var cid = side === 'a' ? L.a : L.b;
+      return '<div style="margin-bottom:14px"><div class="row between" style="margin-bottom:6px">' + badge(cid, 'lg') +
+        '<button type="button" class="btn sm" data-rot-fill="' + side + '" style="width:auto;margin:0">명단에서 가져오기</button></div>' +
+        '<textarea rows="6" id="rot-' + side + '" placeholder="김○○&#10;이○○&#10;박○○">' + esc((L.rot[side] || []).join('\n')) + '</textarea></div>';
+    }).join('') +
+    '<button type="button" class="btn primary" id="rot-save">저장</button><button type="button" class="btn" id="rot-cancel">취소</button>');
+  var md = $('#modal');
+  $all('[data-rot-fill]', md).forEach(function (b) {
+    b.onclick = function () {
+      var side = b.dataset.rotFill, cid = side === 'a' ? L.a : L.b;
+      var names = (S.roster[cid] || []).map(function (s) { return s.name; });
+      if (!names.length) { alert(classById(cid).name + ' 반 명단이 비어 있습니다. 설정 탭에서 명단을 먼저 넣어 주세요.'); return; }
+      $('#rot-' + side, md).value = names.join('\n');
+    };
+  });
+  $('#rot-save', md).onclick = function () {
+    ['a', 'b'].forEach(function (side) {
+      var lines = $('#rot-' + side, md).value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      L.rot[side] = lines;
+      if (!lines.length) L.idx[side] = 0; else L.idx[side] = L.idx[side] % lines.length;
+    });
+    closeModal(); saveState(); renderVolBoard();
+  };
+  $('#rot-cancel', md).onclick = closeModal;
+}
+function volSaveResult() {
+  var L = S.vol.live; if (!L) return;
+  if (L.sa === L.sb) { alert('동점으로는 리그표에 저장할 수 없습니다.'); return; }
+  var t = volGameTeams(L.gi), same = (L.a === t.a);
+  var ga = same ? L.sa : L.sb, gb = same ? L.sb : L.sa;
+  S.vol.games[L.gi] = { a: ga, b: gb, forfeit: null };
+  var msg = (L.gi + 1) + '경기 ' + classById(t.a).name + ' ' + ga + ' : ' + gb + ' ' + classById(t.b).name + ' — 리그표에 반영했습니다.';
+  S.vol.live = null;
+  closeVolBoard(); commit(); alert(msg);
+}
+function openVolBoard() { closeModal(); $('#vol-board').classList.add('on'); renderVolBoard(); requestFullView(); }
+function closeVolBoard() { $('#vol-board').classList.remove('on'); exitFullView(); render(); }
+function renderVolBoard() {
+  var el = document.getElementById('vol-board');
+  if (!el || !el.classList.contains('on')) return;
+  var L = S.vol.live;
+  if (!L) { el.classList.remove('on'); return; }
+  var hi = Math.max(L.sa, L.sb);
+  var note = '';
+  if (L.ended) note = '';
+  else if (L.sa >= L.target - 1 && L.sb >= L.target - 1) note = '듀스 — 2점 차가 나야 끝납니다' + (L.cap ? ' (' + L.cap + '점이면 그 점수로 종료)' : '');
+  else if (hi === L.target - 1) note = '매치 포인트';
+
+  function sideHtml(side) {
+    var cid = side === 'a' ? L.a : L.b, sc = side === 'a' ? L.sa : L.sb;
+    var serving = L.serve === side, nm = volServerName(side), nx = volNextName(side);
+    return '<div class="vb-side' + (serving ? ' serving' : '') + '">' +
+      '<div class="cap" style="background:' + esc(classById(cid).color) + '"></div>' +
+      badge(cid, 'lg') +
+      '<div class="num">' + sc + '</div>' +
+      '<div class="server">' + (serving
+        ? (nm ? '서브 <b style="font-size:1.3em">' + esc(nm) + '</b>' : '서브권')
+        : (nx ? '<span class="muted">서브권 가져오면 ' + esc(nx) + '</span>' : '')) + '</div>' +
+      (L.ended ? '' : '<button type="button" class="btn ok big" data-vb-point="' + side + '">+1 득점</button>') +
+      '</div>';
+  }
+  function rotHtml(side) {
+    var cid = side === 'a' ? L.a : L.b, r = L.rot[side] || [], serving = L.serve === side;
+    return '<div class="rot-card' + (serving ? ' serving' : '') + '">' +
+      '<h4>' + badge(cid) + ' 서브 순서' + (serving ? ' <span class="tag ok">서브권</span>' : '') + '</h4>' +
+      (r.length
+        ? '<ol>' + r.map(function (n, i) {
+            var now = serving && i === L.idx[side] % r.length;
+            var next = !serving && i === (L.idx[side] + 1) % r.length;
+            return '<li class="' + (now ? 'now' : (next ? 'next' : '')) + '"><span class="n">' + (i + 1) + '</span>' + esc(n) + '</li>';
+          }).join('') + '</ol>'
+        : '<p class="hint">아직 이름이 없습니다. 아래 버튼으로 넣어 주세요.</p>') +
+      (r.length ? '<div class="row" style="margin-top:7px;flex-wrap:nowrap"><button type="button" class="btn sm ghost" data-vb-shift="' + side + ':-1">이전 사람</button><button type="button" class="btn sm ghost" data-vb-shift="' + side + ':1">다음 사람</button></div>' : '') +
+      '</div>';
+  }
+  var t = volGameTeams(L.gi);
+  el.innerHTML =
+    '<div class="board-head"><h2>배구 ' + (L.gi + 1) + '경기 ' + badge(L.a) + ' vs ' + badge(L.b) + '</h2>' +
+    '<div class="row"><span class="meta">목표 ' + L.target + '점' + (L.cap ? ' · ' + L.cap + '점 캡' : ' · 듀스 무제한') + ' · 랠리포인트</span>' +
+    '<button type="button" class="btn sm" id="vb-edit-rot">서브 순서 입력</button>' +
+    '<button type="button" class="btn sm" id="vb-close">닫기</button></div></div>' +
+    '<div class="board-body vb-body">' +
+    '<div class="vb-rot">' + rotHtml('a') + rotHtml('b') + '</div>' +
+    '<div class="vb-score">' + sideHtml('a') +
+    '<div class="vb-mid"><div>:</div>' + (L.ended ? '' : '<button type="button" class="btn sm ghost" id="vb-swap">서브권 바꾸기</button>') + '</div>' +
+    sideHtml('b') + '</div></div>' +
+    '<div class="board-note' + (L.ended ? '' : ' warn') + '">' +
+    (L.ended
+      ? '<span class="vb-win">경기 종료 — ' + badge(L.sa > L.sb ? L.a : L.b, 'lg') + ' 승 (' + L.sa + ' : ' + L.sb + ')</span>'
+      : esc(note)) + '</div>' +
+    '<div class="board-foot">' +
+    '<button type="button" class="btn" id="vb-undo"' + (L.hist.length ? '' : ' disabled') + '>되돌리기 (' + L.hist.length + ')</button>' +
+    '<button type="button" class="btn ' + (L.ended ? 'primary' : '') + '" id="vb-save">리그표에 결과 저장</button>' +
+    '<button type="button" class="btn danger" id="vb-drop">이 경기 지우기</button>' +
+    '</div>';
+
+  $all('[data-vb-point]', el).forEach(function (b) { b.onclick = function () { volPoint(b.dataset.vbPoint); }; });
+  $all('[data-vb-shift]', el).forEach(function (b) { b.onclick = function () { var p = b.dataset.vbShift.split(':'); volShiftServer(p[0], num(p[1])); }; });
+  $('#vb-edit-rot', el).onclick = volEditRotation;
+  $('#vb-close', el).onclick = closeVolBoard;
+  var sw = $('#vb-swap', el); if (sw) sw.onclick = volSwapServe;
+  $('#vb-undo', el).onclick = volUndoPoint;
+  $('#vb-save', el).onclick = volSaveResult;
+  $('#vb-drop', el).onclick = function () {
+    if (!confirm('진행 중인 점수판을 지울까요? 리그표에는 저장되지 않습니다.')) return;
+    S.vol.live = null; closeVolBoard(); commit();
+  };
+}
+
+/* ===================================================================
+   킨볼 점수판 — 4색 조끼, 실책·반칙, 10/12/14분 탈락
+   =================================================================== */
+var KIN_COLORS = [
+  { key: 'blue', name: '블루', hex: '#1c6fd6' },
+  { key: 'pink', name: '핑크', hex: '#e0458c' },
+  { key: 'green', name: '그린', hex: '#2f9e44' },
+  { key: 'yellow', name: '옐로', hex: '#e8a000' }
+];
+function kinColor(key) { for (var i = 0; i < KIN_COLORS.length; i++) if (KIN_COLORS[i].key === key) return KIN_COLORS[i]; return KIN_COLORS[0]; }
+function kinTotalSec() { return Math.round((num(S.settings.timer.kin, 14) || 14) * 60); }
+function kinIsOut(L, key) { for (var i = 0; i < L.out.length; i++) if (L.out[i].color === key) return true; return false; }
+function kinOutRank(L, key) { for (var i = 0; i < L.out.length; i++) if (L.out[i].color === key) return L.out[i].rank; return 0; }
+function kinRemainSec(L) { if (!L.runAt) return L.remain; return Math.max(0, L.remain - (Date.now() - L.runAt) / 1000); }
+function kinStart(round, teams) {
+  var used = {}, bad = null;
+  KIN_COLORS.forEach(function (c) {
+    var v = teams[c.key];
+    if (!v) bad = bad || '네 가지 색에 모두 반을 지정하세요.';
+    else if (used[v]) bad = bad || classById(v).name + ' 반이 두 색에 지정되었습니다.';
+    used[v] = true;
+  });
+  if (bad) { alert(bad); return; }
+  var picked = [1, 2, 3, 4].map(function (r) { return S.kin.rounds[round][r]; }).filter(Boolean);
+  if (picked.length && !confirm((round + 1) + '조는 이미 순위가 입력돼 있습니다. 경기가 끝나면 그 순위를 덮어씁니다. 계속할까요?')) return;
+  var sc = {}, fl = {};
+  KIN_COLORS.forEach(function (c) { sc[c.key] = 0; fl[c.key] = { down: 0, short: 0 }; });
+  S.kin.live = { round: round, teams: teams, score: sc, foul: fl, out: [], hist: [], ended: false,
+    runAt: null, remain: kinTotalSec(), fired: {} };
+  commit({ noRender: true });
+  openKinBoard();
+}
+function kinSnap(L) { return JSON.stringify({ score: L.score, foul: L.foul, out: L.out, ended: L.ended }); }
+function kinPush(L) { L.hist.push(kinSnap(L)); if (L.hist.length > 300) L.hist.shift(); }
+function kinMiss(key, skipPush) {
+  var L = S.kin.live; if (!L || L.ended || kinIsOut(L, key)) return;
+  if (!skipPush) kinPush(L);
+  KIN_COLORS.forEach(function (c) { if (c.key !== key && !kinIsOut(L, c.key)) L.score[c.key]++; });
+  beep(620, .14, .22);
+  saveState(); renderKinBoard();
+}
+function kinFoul(key, kind) {
+  var L = S.kin.live; if (!L || L.ended || kinIsOut(L, key)) return;
+  kinPush(L);
+  L.foul[key][kind]++;
+  var total = L.foul[key].down + L.foul[key].short;
+  if (total % 2 === 0) { kinMiss(key, true); return; }   // 2회 쌓일 때마다 실책
+  beep(440, .07, .12);
+  saveState(); renderKinBoard();
+}
+function kinEliminate(key) {
+  var L = S.kin.live; if (!L || kinIsOut(L, key)) return;
+  if (L.out.length >= 2) { alert('이미 두 팀이 탈락했습니다. 남은 두 팀은 점수로 1·2등을 가립니다.'); return; }
+  var rank = L.out.length === 0 ? 4 : 3;
+  if (!confirm(classById(L.teams[key]).name + ' 반(' + kinColor(key).name + ')을 ' + rank + '등으로 탈락 처리할까요? 이후에는 점수가 오르지 않습니다.')) return;
+  kinPush(L);
+  L.out.push({ color: key, rank: rank, score: L.score[key] });
+  saveState(); renderKinBoard();
+}
+function kinUndo() {
+  var L = S.kin.live; if (!L || !L.hist.length) return;
+  var s = JSON.parse(L.hist.pop());
+  L.score = s.score; L.foul = s.foul; L.out = s.out; L.ended = s.ended;
+  saveState(); renderKinBoard();
+}
+function kinApplyResult(first, second) {
+  var L = S.kin.live; if (!L) return;
+  var third = null, fourth = null;
+  L.out.forEach(function (o) { if (o.rank === 3) third = o; if (o.rank === 4) fourth = o; });
+  if (!third || !fourth) { alert('탈락 처리가 끝나지 않았습니다.'); return; }
+  var rd = { 1: L.teams[first], 2: L.teams[second], 3: L.teams[third.color], 4: L.teams[fourth.color] };
+  var err = kinValidate(rd); if (err) { alert(err); return; }
+  var round = L.round;
+  S.kin.rounds[round] = rd;
+  S.kin.live = null;
+  closeKinBoard(); commit();
+  alert((round + 1) + '조 결과를 킨볼 집계에 반영했습니다. 1등 ' + classById(rd[1]).name + ' · 2등 ' + classById(rd[2]).name + ' · 3등 ' + classById(rd[3]).name + ' · 4등 ' + classById(rd[4]).name);
+}
+function kinFinish() {
+  var L = S.kin.live; if (!L) return;
+  if (L.out.length < 2) { alert('아직 탈락 처리가 남았습니다. 10분이 지나면 최저점 팀을 4등으로, 12분이 지나면 다음 최저점 팀을 3등으로 탈락 처리해 주세요.'); return; }
+  var left = KIN_COLORS.filter(function (c) { return !kinIsOut(L, c.key); });
+  if (left.length !== 2) { alert('남은 팀이 두 팀이 아닙니다.'); return; }
+  var x = left[0].key, y = left[1].key;
+  if (L.score[x] === L.score[y]) {
+    openModal('<h2>1등을 정해 주세요</h2><p class="hint">남은 두 팀의 점수가 ' + L.score[x] + '점으로 같습니다. 추첨이나 현장 판정으로 1등을 고르세요.</p>' +
+      [x, y].map(function (k) { return '<button type="button" class="btn ok" data-kin-first="' + k + '">' + esc(classById(L.teams[k]).name) + ' (' + kinColor(k).name + ') 1등</button>'; }).join('') +
+      '<button type="button" class="btn" id="kin-first-cancel">취소</button>');
+    var md = $('#modal');
+    $all('[data-kin-first]', md).forEach(function (b) {
+      b.onclick = function () { var f = b.dataset.kinFirst; closeModal(); kinApplyResult(f, f === x ? y : x); };
+    });
+    $('#kin-first-cancel', md).onclick = closeModal;
+    return;
+  }
+  var first = L.score[x] > L.score[y] ? x : y;
+  kinApplyResult(first, first === x ? y : x);
+}
+var kinTickTimer = null;
+function kinEnsureTick() {
+  if (kinTickTimer) return;
+  kinTickTimer = setInterval(function () {
+    var el = document.getElementById('kin-board');
+    if (!el || !el.classList.contains('on') || !S.kin.live) { clearInterval(kinTickTimer); kinTickTimer = null; return; }
+    updateKinClock();
+  }, 250);
+}
+function kinPhaseText(L, rem) {
+  var total = kinTotalSec(), el = total - rem;
+  if (L.ended || rem <= 0) {
+    if (L.out.length >= 2) return '경기 종료 — 남은 두 팀 중 점수가 높은 팀이 1등입니다. [결과 반영]을 누르세요.';
+    return '시간 종료 — 아직 탈락 처리가 남았습니다.';
+  }
+  if (L.out.length === 0 && el >= total - 240) return '10분 경과 — 최저점 팀을 4등으로 탈락 처리하세요.';
+  if (L.out.length === 1 && el >= total - 120) return '12분 경과 — 최저점 팀을 3등으로 탈락 처리하세요.';
+  if (!L.runAt) return '시작 버튼을 누르면 시간이 흐릅니다.';
+  return '경기 진행 중';
+}
+function updateKinClock() {
+  var L = S.kin.live; if (!L) return;
+  var total = kinTotalSec(), rem = kinRemainSec(L), elp = total - rem;
+  if (L.runAt) {
+    if (!L.fired.m1 && elp >= total - 240) { L.fired.m1 = true; alarm(); saveState(); }
+    if (!L.fired.m2 && elp >= total - 120) { L.fired.m2 = true; alarm(); saveState(); }
+    if (!L.fired.end && rem <= 0) { L.fired.end = true; L.runAt = null; L.remain = 0; alarm(); saveState(); renderKinBoard(); return; }
+  }
+  var c = document.getElementById('kb-clock');
+  if (c) {
+    c.textContent = fmtTime(rem);
+    c.className = 'kb-clock' + (rem <= 0 ? ' over' : (elp >= total - 240 ? ' late' : ''));
+  }
+  var p = document.getElementById('kb-phase');
+  if (p) p.textContent = kinPhaseText(L, rem);
+}
+function openKinBoard() { closeModal(); $('#kin-board').classList.add('on'); renderKinBoard(); kinEnsureTick(); requestFullView(); }
+function closeKinBoard() { $('#kin-board').classList.remove('on'); exitFullView(); render(); }
+function renderKinBoard() {
+  var el = document.getElementById('kin-board');
+  if (!el || !el.classList.contains('on')) return;
+  var L = S.kin.live;
+  if (!L) { el.classList.remove('on'); return; }
+  var rem = kinRemainSec(L), total = kinTotalSec(), elp = total - rem;
+  var teamHtml = KIN_COLORS.map(function (c) {
+    var k = c.key, cid = L.teams[k], out = kinIsOut(L, k), rank = kinOutRank(L, k);
+    var f = L.foul[k], ft = f.down + f.short, step = ft % 2;
+    return '<div class="kb-team' + (out ? ' out' : '') + '">' +
+      '<div class="top" style="background:' + c.hex + '"><div><div class="vest">' + c.name + '</div><div class="cls">' + esc(classById(cid).name) + '</div></div>' +
+      (out ? '<span class="kb-rank">' + rank + '등 탈락</span>' : '') + '</div>' +
+      '<div class="pts">' + L.score[k] + '</div>' +
+      '<div class="zone">' +
+      '<div class="meter">' + [0, 1].map(function (i) { return '<i class="' + (i < step ? 'on' : '') + '"></i>'; }).join('') +
+      '<span>반칙 ' + ft + '회' + (ft ? ' (다운 ' + f.down + ' · 숏 ' + f.short + ')' : '') + '</span></div>' +
+      (out ? '<p class="hint" style="text-align:center">점수가 멈췄습니다</p>' :
+        '<div class="fouls">' +
+        '<button type="button" class="btn warn" data-kb-foul="' + k + ':down">다운 히트<b>' + f.down + '</b></button>' +
+        '<button type="button" class="btn warn" data-kb-foul="' + k + ':short">숏 히트<b>' + f.short + '</b></button>' +
+        '</div>' +
+        '<button type="button" class="btn ok" data-kb-miss="' + k + '">실책 — 다른 팀 +1</button>' +
+        (L.out.length < 2 ? '<button type="button" class="btn danger" data-kb-out="' + k + '">' + (L.out.length === 0 ? '4등 탈락' : '3등 탈락') + '</button>' : '')) +
+      '</div></div>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="board-head"><h2>킨볼 ' + (L.round + 1) + '조 경기</h2>' +
+    '<div class="row"><span class="meta">실책이 나면 나머지 팀이 각 1점 · 반칙 2회마다 실책</span>' +
+    '<button type="button" class="btn sm" id="kb-close">닫기</button></div></div>' +
+    '<div class="board-body kb-body">' +
+    '<div><div class="kb-timer">' +
+    '<div class="kb-clock' + (rem <= 0 ? ' over' : (elp >= total - 240 ? ' late' : '')) + '" id="kb-clock">' + fmtTime(rem) + '</div>' +
+    '<button type="button" class="btn ' + (L.runAt ? '' : 'primary') + '" id="kb-run">' + (L.runAt ? '일시정지' : (rem < total ? '이어서 시작' : '시작')) + '</button>' +
+    '<button type="button" class="btn" id="kb-reset">시간 초기화</button>' +
+    '</div><div class="board-note" id="kb-phase">' + esc(kinPhaseText(L, rem)) + '</div></div>' +
+    '<div class="kb-grid">' + teamHtml + '</div>' +
+    '</div>' +
+    '<div class="board-foot">' +
+    '<button type="button" class="btn" id="kb-undo"' + (L.hist.length ? '' : ' disabled') + '>되돌리기 (' + L.hist.length + ')</button>' +
+    '<button type="button" class="btn ' + (L.out.length >= 2 ? 'primary' : '') + '" id="kb-finish">결과를 킨볼 집계에 반영</button>' +
+    '<button type="button" class="btn danger" id="kb-drop">이 경기 지우기</button>' +
+    '</div>';
+
+  $all('[data-kb-miss]', el).forEach(function (b) { b.onclick = function () { kinMiss(b.dataset.kbMiss); }; });
+  $all('[data-kb-foul]', el).forEach(function (b) { b.onclick = function () { var p = b.dataset.kbFoul.split(':'); kinFoul(p[0], p[1]); }; });
+  $all('[data-kb-out]', el).forEach(function (b) { b.onclick = function () { kinEliminate(b.dataset.kbOut); }; });
+  $('#kb-close', el).onclick = closeKinBoard;
+  $('#kb-undo', el).onclick = kinUndo;
+  $('#kb-finish', el).onclick = kinFinish;
+  $('#kb-run', el).onclick = function () {
+    if (L.runAt) { L.remain = kinRemainSec(L); L.runAt = null; }
+    else { if (kinRemainSec(L) <= 0) return; L.runAt = Date.now(); kinEnsureTick(); }
+    saveState(); renderKinBoard();
+  };
+  $('#kb-reset', el).onclick = function () {
+    if (!confirm('시간을 ' + Math.round(kinTotalSec() / 60) + '분으로 되돌릴까요? 점수는 그대로 둡니다.')) return;
+    L.runAt = null; L.remain = kinTotalSec(); L.fired = {};
+    saveState(); renderKinBoard();
+  };
+  $('#kb-drop', el).onclick = function () {
+    if (!confirm('진행 중인 점수판을 지울까요? 킨볼 집계에는 저장되지 않습니다.')) return;
+    S.kin.live = null; closeKinBoard(); commit();
+  };
+}
+
 (function init() {
   loadState();
   applyFontSize();
