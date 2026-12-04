@@ -407,20 +407,24 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .sb-num {
   flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   font-size: min(clamp(60px, 13vw, 240px), 27vh); font-weight: 900; line-height: .86; letter-spacing: -.055em;
-  text-align: center; font-variant-numeric: tabular-nums; color: #fff;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, .6),
-    0 3px 0 rgba(0, 0, 0, .18),
-    0 6px 0 rgba(0, 0, 0, .14),
-    0 9px 0 rgba(0, 0, 0, .10),
-    0 12px 1px rgba(0, 0, 0, .07),
-    0 16px 28px rgba(0, 0, 0, .40);
-  transition: transform .12s ease, color .12s ease, text-shadow .12s ease;
+  text-align: center; font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .58);
+  -webkit-text-stroke: clamp(1.4px, .16vw, 4px) rgba(255, 255, 255, .78);
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .26));
+  transition: transform .14s ease, color .14s ease, opacity .14s ease;
   margin: clamp(2px, .5vw, 8px) 0;
 }
 .vb-side .sb-num { font-size: min(clamp(72px, 18vw, 330px), 42vh); }
-.sb-num.bump { transform: scale(1.16) translateY(-2px); color: #ffe066;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .7), 0 4px 0 rgba(0, 0, 0, .20), 0 8px 0 rgba(0, 0, 0, .15), 0 12px 0 rgba(0, 0, 0, .10), 0 22px 36px rgba(0, 0, 0, .45); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .sb-num {
+    background-image: linear-gradient(168deg, rgba(255, 255, 255, .88) 0%, rgba(255, 255, 255, .52) 42%, rgba(255, 255, 255, .46) 60%, rgba(255, 255, 255, .74) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sb-num.bump { background-image: linear-gradient(168deg, rgba(255, 245, 190, .95) 0%, rgba(255, 224, 120, .6) 50%, rgba(255, 240, 170, .8) 100%); }
+}
+.sb-num.bump { transform: scale(1.16) translateY(-3px); color: rgba(255, 236, 150, .85);
+  -webkit-text-stroke-color: rgba(255, 255, 255, .92);
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, .32)); }
 .sb-acts { display: flex; flex-direction: column; gap: clamp(5px, .6vw, 9px); }
 .sb-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
@@ -472,7 +476,7 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .kb-body { grid-template-rows: auto 1fr; }
 .kb-timer { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.6vw, 24px); flex-wrap: wrap; }
 .kb-clock { font-size: clamp(32px, 4.6vw, 74px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 0 rgba(255, 255, 255, .95), 0 3px 1px rgba(22, 26, 34, .12), 0 8px 18px rgba(22, 26, 34, .18); }
+  text-shadow: 0 6px 16px rgba(22, 26, 34, .16); }
 .kb-clock.late { color: var(--warn); }
 .kb-clock.over { color: var(--danger); }
 .kb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, .9vw, 16px); min-height: 0; }
@@ -3074,10 +3078,10 @@ function renderVolBoard() {
    킨볼 점수판 — 4색 조끼, 실책·반칙, 10/12/14분 탈락
    =================================================================== */
 var KIN_COLORS = [
-  { key: 'blue', name: '블루', hex: '#1c6fd6' },
-  { key: 'pink', name: '핑크', hex: '#e0458c' },
-  { key: 'green', name: '그린', hex: '#2f9e44' },
-  { key: 'yellow', name: '옐로', hex: '#e8a000' }
+  { key: 'blue', name: 'BLUE', hex: '#1c6fd6' },
+  { key: 'pink', name: 'PINK', hex: '#e0458c' },
+  { key: 'green', name: 'GREEN', hex: '#2f9e44' },
+  { key: 'yellow', name: 'YELLOW', hex: '#e8a000' }
 ];
 function kinColor(key) { for (var i = 0; i < KIN_COLORS.length; i++) if (KIN_COLORS[i].key === key) return KIN_COLORS[i]; return KIN_COLORS[0]; }
 function kinTotalSec() { return Math.round((num(S.settings.timer.kin, 14) || 14) * 60); }
