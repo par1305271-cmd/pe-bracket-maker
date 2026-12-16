@@ -2025,12 +2025,14 @@ TAB_RENDERERS.vol = function (root) {
 /* ===================================================================
    레이저 사격 · 킨볼
    =================================================================== */
+/* 소수점 점수를 더하면 18.299999999999997 같은 값이 나오므로 소수 둘째 자리에서 정리한다 */
+function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
 function laserRanking() {
   var rows = CLASS_IDS.map(function (c) {
     var arr = (S.laser.scores[c] || []).slice(0, 7);
     while (arr.length < 7) arr.push(null);
-    var vals = arr.map(function (v) { return v === null || v === '' ? 0 : num(v); });
-    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    var vals = arr.map(function (v) { return v === null || v === '' ? 0 : round2(num(v)); });
+    var sum = round2(vals.reduce(function (a, b) { return a + b; }, 0));
     var sorted = vals.slice().sort(function (a, b) { return b - a; });
     var incomplete = arr.some(function (v) { return v === null || v === ''; });
     return { classId: c, vals: vals, sum: sum, best: sorted[0], sorted: sorted, incomplete: incomplete };
@@ -2078,7 +2080,7 @@ TAB_RENDERERS.laser = function (root) {
       var r = byId[c]; var arr = S.laser.scores[c] || [];
       return '<tr><td>' + badge(c) + '</td>' + [0, 1, 2, 3, 4, 5, 6].map(function (i) {
         var v = arr[i];
-        return '<td><input type="number" inputmode="numeric" min="0" data-laser="' + c + ':' + i + '" value="' + (v === null || v === undefined ? '' : esc(v)) + '"></td>';
+        return '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-laser="' + c + ':' + i + '" value="' + (v === null || v === undefined ? '' : esc(v)) + '"></td>';
       }).join('') + '<td><b>' + r.sum + '</b></td><td class="small">' + (r.incomplete ? '<span class="tag">입력 미완료</span>' : '<span style="color:var(--ok)">완료</span>') + '</td></tr>';
     }).join('') + '</table></div></div>' +
     '<div class="card"><h2>순위</h2>' + (rows[0].active ? '' : '<p class="banner info">4개 반 모두 점수가 하나 이상 입력되면 순위 점수가 종합 집계표에 반영됩니다. (지금은 미반영)</p>') +
@@ -2094,7 +2096,7 @@ TAB_RENDERERS.laser = function (root) {
       var p = el.dataset.laser.split(':'); var c = p[0], i = num(p[1]);
       if (!S.laser.scores[c]) S.laser.scores[c] = [null, null, null, null, null, null, null];
       if (el.value === '') { S.laser.scores[c][i] = null; commit(); return; }
-      var v = num(el.value);
+      var v = round2(num(el.value));
       if (v < 0) { alert('점수는 0점 이상이어야 합니다.'); render(); return; }
       S.laser.scores[c][i] = v; commit();
     };
