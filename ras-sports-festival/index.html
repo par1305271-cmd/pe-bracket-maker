@@ -114,7 +114,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.tonal { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue-ink); }
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); }
 .btn.ghost:hover { background: var(--surface); border-color: var(--line); color: var(--blue-ink); box-shadow: var(--shadow-s); }
-.btn.sm { font-size: .84em; padding: .5em .9em; min-height: 40px; }
+/* 태블릿 손가락으로 눌러도 빗나가지 않게 44px 아래로는 내리지 않는다 */
+.btn.sm { font-size: .84em; padding: .5em .9em; min-height: 44px; }
 .btn.big { font-size: 1em; padding: .9em 1.6em; min-height: 56px; }
 .btn.light { background: var(--surface); border-color: var(--line-2); color: var(--ink); }
 
@@ -259,8 +260,10 @@ td:first-child { white-space: nowrap; }
 .table-wrap table { border: none; }
 td input[type=number] { max-width: 92px; text-align: center; min-height: 40px; }
 td .row { flex-wrap: nowrap; justify-content: center; gap: 6px; }
-td .btn.sm.ghost { min-height: 34px; padding: 2px 8px; font-size: .82em; }
-td .btn.sm { min-height: 38px; }
+/* 표 안의 작은 버튼도 누를 자리는 44px를 지킨다. ✕·✎는 글자만 작게 보이고
+   실제로 눌리는 넓이는 44×44다 — 잘못 눌러 조가 지워지는 일을 막는다. */
+td .btn.sm.ghost { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: .82em; }
+td .btn.sm { min-height: 44px; }
 tr.hl { animation: hl 1.7s ease-out; }
 @keyframes hl { 0% { background: var(--amber-soft); } 100% { background: transparent; } }
 .rank1 td { background: var(--blue-soft) !important; }
@@ -1204,7 +1207,7 @@ function defaultState() {
         { id: 'pz2', name: '요가매트', qty: 2 },
         { id: 'pz3', name: '수능샤프', qty: 20 },
         { id: 'pz4', name: '토레타', qty: 20 },
-        { id: 'pz5', name: '파워에이드', qty: 40 },
+        { id: 'pz5', name: '파워에이드', qty: 20 },
         { id: 'pz6', name: '배드민턴 라켓', qty: 2 }
       ],
       sel: null
@@ -3502,15 +3505,16 @@ function volSaveResult() {
 }
 function openVolBoard() { closeModal(); $('#vol-board').classList.add('on'); renderVolBoard(); requestFullView(); }
 function closeVolBoard() { $('#vol-board').classList.remove('on'); exitFullView(); render(); }
-var sbPrev = {};
+/* 점수판 숫자가 바뀔 때 튀어오르게 한다. 전광판의 sbPrev와는 다른 기록이다. */
+var bumpPrev = {};
 function sbBumpAll(root) {
   $all('[data-bump]', root).forEach(function (el) {
     var k = el.dataset.bump, v = el.textContent;
-    if (sbPrev[k] !== undefined && sbPrev[k] !== v) {
+    if (bumpPrev[k] !== undefined && bumpPrev[k] !== v) {
       el.classList.add('bump');
       setTimeout((function (e) { return function () { e.classList.remove('bump'); }; })(el), 160);
     }
-    sbPrev[k] = v;
+    bumpPrev[k] = v;
   });
 }
 function volMinus(side) {
