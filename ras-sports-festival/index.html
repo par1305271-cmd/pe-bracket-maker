@@ -430,6 +430,13 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .sb-top { text-align: center; }
 .sb-vest { font-size: clamp(10px, .95vw, 15px); font-weight: 800; letter-spacing: .3em; text-transform: uppercase; opacity: .85; }
 .sb-name { font-size: clamp(20px, 2.3vw, 40px); font-weight: 900; letter-spacing: -.025em; line-height: 1.15; margin-top: 2px; }
+.sb-roster {
+  margin-top: 6px; text-align: center; font-size: clamp(10px, .92vw, 16px); font-weight: 700;
+  line-height: 1.5; color: rgba(255, 255, 255, .88); word-break: keep-all;
+}
+.sb-card.dim .sb-roster { opacity: .6; }
+.kb-names { margin-top: 8px; }
+.kb-names .chip { background: var(--surface-2); font-size: .78em; padding: 3px 9px; }
 .sb-num {
   flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   font-size: min(clamp(60px, 13vw, 240px), 27vh); font-weight: 900; line-height: .86; letter-spacing: -.055em;
@@ -2108,6 +2115,20 @@ function bindVolRoster(root) {
   };
 }
 
+/* 조끼 색에 반을 고르면 그 반이 이 조에 내보내는 6명을 바로 보여 준다 */
+function kinSetupNames(root) {
+  var rs = $('#kb-round', root); if (!rs) return;
+  var ri = num(rs.value);
+  $all('[data-kb-set]', root).forEach(function (sel) {
+    var box = $('[data-kb-names="' + sel.dataset.kbSet + '"]', root);
+    if (!box) return;
+    var list = kinRoster(sel.value, ri);
+    box.innerHTML = list.length
+      ? list.map(function (n, i) { return '<span class="chip"><b>' + (i + 1) + '</b>' + esc(n) + '</span>'; }).join('')
+      : '<span class="muted small">아래 [킨볼 출전 명단]에 ' + esc(classById(sel.value).name) + ' ' + (ri + 1) + '조가 비어 있습니다</span>';
+  });
+}
+
 function kinRosterCard() {
   var total = 0; CLASS_IDS.forEach(function (c) { [0, 1, 2].forEach(function (ri) { total += kinRoster(c, ri).length; }); });
   return '<div class="card roster-card"><div class="row between"><h2>킨볼 출전 명단 <span class="muted small">· 모두 ' + total + '명</span></h2>' +
@@ -2367,7 +2388,7 @@ TAB_RENDERERS.kin = function (root) {
           return '<div class="sc"><div class="sw" style="background:' + c.hex + '"></div>' +
             '<label class="field">' + c.name + ' 조끼를 입는 반<select data-kb-set="' + c.key + '">' +
             CLASS_IDS.map(function (cid) { return '<option value="' + cid + '"' + (CLASS_IDS[i] === cid ? ' selected' : '') + '>' + esc(classById(cid).name) + '</option>'; }).join('') +
-            '</select></label></div>';
+            '</select></label><div class="chips kb-names" data-kb-names="' + c.key + '"></div></div>';
         }).join('') + '</div>') +
     '</div>';
   html += kinRosterCard();
@@ -2392,6 +2413,9 @@ TAB_RENDERERS.kin = function (root) {
   root.innerHTML = html;
   bindKinRoster(root);
   bindRosterToggle(root);
+  kinSetupNames(root);
+  var krs = $('#kb-round', root); if (krs) krs.addEventListener('change', function () { kinSetupNames(root); });
+  $all('[data-kb-set]', root).forEach(function (sel) { sel.addEventListener('change', function () { kinSetupNames(root); }); });
   var kbs = $('#kb-start', root);
   if (kbs) kbs.onclick = function () {
     var teams = {};
@@ -3707,6 +3731,10 @@ function renderKinBoard() {
       (out ? '<div class="sb-stamp">' + rank + '등</div>' : '') +
       '<div class="sb-top"><div class="sb-vest">' + c.name + '</div>' +
       '<div class="sb-name">' + esc(classById(cid).name) + '</div></div>' +
+      (function () {   // 그 반이 이 조에 내보내는 6명
+        var list = kinRoster(cid, L.round);
+        return list.length ? '<div class="sb-roster">' + list.map(function (n) { return esc(n); }).join(' · ') + '</div>' : '';
+      })() +
       '<div class="sb-num" data-bump="kin-' + k + '">' + L.score[k] + '</div>' +
       '<div class="sb-acts">' +
       '<div class="kb-meter">' + [0, 1].map(function (i) { return '<i class="' + (i < step ? 'on' : '') + '"></i>'; }).join('') +
