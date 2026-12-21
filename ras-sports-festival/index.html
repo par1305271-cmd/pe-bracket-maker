@@ -1362,6 +1362,21 @@ function render() {
   if (fn) fn(document.getElementById('tab-' + S.ui.tab));
   applyFontSize();
 }
+/* 같은 기기에서 이 앱을 두 탭 이상 열어 두면, 오래된 탭이 자기 기억 속 옛 내용을
+   그대로 저장해 새 내용을 덮어쓸 수 있다. 다른 탭이 저장할 때마다 이 탭도 같은
+   내용으로 맞춰서 그런 일을 막는다. */
+window.addEventListener('storage', function (e) {
+  if (e.key !== STORAGE_KEY || !e.newValue) return;
+  try {
+    var incoming = JSON.parse(e.newValue);
+    if (JSON.stringify(incoming) === JSON.stringify(S)) return;
+    S = mergeDeep(defaultState(), incoming);
+    render();
+    renderVolBoard();
+    renderKinBoard();
+  } catch (err) { console.warn('다른 탭의 내용을 받지 못했습니다', err); }
+});
+
 function applyFontSize() {
   var html = document.documentElement;
   html.classList.remove('fs-large', 'fs-xl');
