@@ -308,6 +308,25 @@ tr.hl { animation: hl 1.7s ease-out; }
 .lottery-stage .big { font-size: 2.4em; font-weight: 900; letter-spacing: -.04em; line-height: 1.2; color: var(--ink); }
 .lottery-stage .big.spin { animation: spin .12s linear infinite; }
 @keyframes spin { 0% { transform: translateY(-3px); } 100% { transform: translateY(3px); } }
+/* 경품 재고 */
+.prizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: var(--s2); }
+.prize {
+  position: relative; text-align: left; font: inherit; cursor: pointer; width: 100%;
+  background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-m);
+  padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 5px; min-height: 92px;
+  box-shadow: var(--shadow-s); transition: border-color .12s, box-shadow .12s, transform .12s;
+}
+.prize:hover:not(:disabled) { border-color: var(--blue); transform: translateY(-1px); }
+.prize .nm { font-weight: 800; letter-spacing: -.02em; }
+.prize .n { font-size: 1.5em; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.prize .n small { font-size: .5em; font-weight: 700; color: var(--ink-3); letter-spacing: 0; margin-left: 2px; }
+.prize .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.prize .bar i { display: block; height: 100%; background: var(--amber); border-radius: 99px; }
+.prize.on { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft), var(--shadow-s); }
+.prize.on .bar i { background: var(--blue); }
+.prize.out { opacity: .5; cursor: not-allowed; }
+.prize.out .n { color: var(--ink-3); }
+.prize .tag { position: absolute; top: 10px; right: 12px; font-size: .68em; font-weight: 900; letter-spacing: .1em; color: var(--blue); }
 .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(164px, 1fr)); gap: var(--s2); }
 .counts .c { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: 13px 15px; display: flex; flex-direction: column; gap: 3px; box-shadow: var(--shadow-s); }
 .counts .c b { font-size: 1.3em; font-weight: 900; letter-spacing: -.03em; }
@@ -1143,7 +1162,19 @@ function defaultState() {
     laser: { scores: { c1: [null, null, null, null, null, null, null], c2: [null, null, null, null, null, null, null], c3: [null, null, null, null, null, null, null], c4: [null, null, null, null, null, null, null] }, manual: {} },
     kin: { rounds: [{}, {}, {}], live: null },
     overall: { overrides: {}, extra: { c1: 0, c2: 0, c3: 0, c4: 0 }, cheer: { c1: 0, c2: 0, c3: 0, c4: 0 }, manualRank: {} },
-    lottery: { winners: [] },
+    lottery: {
+      winners: [],
+      /* qty = 준비한 총 수량. 남은 수량은 당첨자 기록에서 계산하므로 당첨 취소 시 자동으로 돌아온다 */
+      prizes: [
+        { id: 'pz1', name: '망토담요', qty: 8 },
+        { id: 'pz2', name: '요가매트', qty: 2 },
+        { id: 'pz3', name: '수능샤프', qty: 20 },
+        { id: 'pz4', name: '토레타', qty: 20 },
+        { id: 'pz5', name: '파워에이드', qty: 20 },
+        { id: 'pz6', name: '배드민턴 라켓', qty: 2 }
+      ],
+      sel: null
+    },
     ui: { tab: 'bad' },
     meta: { lastBackupAt: null, lastChangeAt: null }
   };
@@ -1394,9 +1425,14 @@ TAB_RENDERERS.settings = function (root) {
 
     '<div class="card"><h2>6. 경품 추첨 현황 (교사용)</h2>' +
     '<p class="hint">반별 당첨자 수와 남은 인원입니다. 추첨 탭에는 띄우지 않으니 이곳에서만 확인하세요.</p>' +
-    lotteryStatusHtml() + '</div>';
+    lotteryStatusHtml() + '</div>' +
+
+    '<div class="card"><h2>7. 경품 품목 · 수량</h2>' +
+    '<p class="hint">여기서 고친 품목과 수량이 추첨 탭의 "남은 경품"에 그대로 보입니다. 남은 수량은 당첨 기록에서 계산하므로, 당첨을 취소하면 수량도 저절로 돌아옵니다.</p>' +
+    prizeEditHtml() + '</div>';
 
   // --- 이벤트 ---
+  bindPrizeEdit(root);
   $all('[data-class-name]', root).forEach(function (el) { el.onchange = function () { S.classes[num(el.dataset.className)].name = el.value.trim() || ('반' + (num(el.dataset.className) + 1)); commit(); }; });
   $all('[data-class-color]', root).forEach(function (el) { el.onchange = function () { S.classes[num(el.dataset.classColor)].color = el.value; commit(); }; });
   var rc = $('#btn-reset-colors', root);
@@ -2349,8 +2385,12 @@ function renderScoreboard() {
 
 
 /* ===================================================================
-   경품 추첨: 반별 균등, 당첨자 영구 제외, 취소, CSV
+   경품 추첨: 경품별 수량 관리 + 반별 완만한 균형 + 당첨자 영구 제외 + 취소 + CSV
    =================================================================== */
+/* 반 균형 계수: 작을수록 강하게 균형을 맞춘다. 0.45면 한 명 앞선 반은 약 45%의 확률만 갖는다.
+   0이 아니므로 "1반→2반→3반→4반" 같은 정해진 순번이 되지 않으면서도 전체적으로 골고루 뽑힌다. */
+var LOTTERY_BALANCE = 0.45;
+
 function lotteryPools() {
   var winners = S.lottery.winners;
   var isWon = function (c, s) { return winners.some(function (w) { return w.classId === c && w.no === s.no && w.name === s.name; }); };
@@ -2361,61 +2401,181 @@ function lotteryPools() {
   });
   return { pools: pools, wonCount: wonCount };
 }
-/* 한 명 뽑기: 남은 인원이 있는 반 중 당첨자 수가 가장 적은 반들의 학생 전체에서 균등 무작위 */
+
+/* ---------- 경품 재고 ---------- */
+function prizeList() { return (S.lottery.prizes || []); }
+function prizeById(id) { var l = prizeList(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+function prizeUsed(id) { return S.lottery.winners.filter(function (w) { return w.prize === id; }).length; }
+function prizeLeft(p) { return Math.max(0, num(p.qty) - prizeUsed(p.id)); }
+function prizeTotals() {
+  var qty = 0, left = 0;
+  prizeList().forEach(function (p) { qty += num(p.qty); left += prizeLeft(p); });
+  return { qty: qty, left: left };
+}
+/* 선택된 경품: 없거나 소진됐으면 재고가 남은 첫 경품으로 자동 이동 */
+function selectedPrize() {
+  var p = S.lottery.sel ? prizeById(S.lottery.sel) : null;
+  if (p && prizeLeft(p) > 0) return p;
+  var l = prizeList();
+  for (var i = 0; i < l.length; i++) if (prizeLeft(l[i]) > 0) return l[i];
+  return null;
+}
+function newPrizeId() { return 'pz' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+/* 한 명 뽑기: 반별 가중치 = 남은 인원 × 0.45^(그 반 당첨 수 - 최소 당첨 수)
+   → 많이 뽑힌 반일수록 확률이 낮아지지만 0은 아니다 */
 function pickOne() {
   var lp = lotteryPools();
   var cands = CLASS_IDS.filter(function (c) { return lp.pools[c].length > 0; });
   if (!cands.length) return null;
   var minW = Math.min.apply(null, cands.map(function (c) { return lp.wonCount[c]; }));
-  var cls = cands.filter(function (c) { return lp.wonCount[c] === minW; });
-  var all = [];
-  cls.forEach(function (c) { lp.pools[c].forEach(function (s) { all.push({ classId: c, no: s.no, name: s.name }); }); });
-  return all[Math.floor(Math.random() * all.length)];
+  var weights = cands.map(function (c) { return lp.pools[c].length * Math.pow(LOTTERY_BALANCE, lp.wonCount[c] - minW); });
+  var sum = 0; weights.forEach(function (w) { sum += w; });
+  var r = Math.random() * sum, cls = cands[cands.length - 1];
+  for (var i = 0; i < cands.length; i++) { r -= weights[i]; if (r <= 0) { cls = cands[i]; break; } }
+  var pool = lp.pools[cls];
+  var s = pool[Math.floor(Math.random() * pool.length)];
+  return { classId: cls, no: s.no, name: s.name };
 }
+
 /* 설정 탭(교사용)에 보여줄 반별 당첨 현황 */
 function lotteryStatusHtml() {
   var lp = lotteryPools();
   var empty = CLASS_IDS.filter(function (c) { return lp.pools[c].length === 0 && (S.roster[c] || []).length > 0; });
   var total = S.lottery.winners.length;
+  var wc = CLASS_IDS.map(function (c) { return lp.wonCount[c]; });
+  var gap = Math.max.apply(null, wc) - Math.min.apply(null, wc);
   return '<div class="counts">' + CLASS_IDS.map(function (c) {
     return '<div class="c" style="border-left:5px solid ' + esc(classById(c).color) + '"><span class="small muted">' + esc(classById(c).name) + '</span><span>당첨 <b>' + lp.wonCount[c] + '</b>명</span><span class="small muted">남은 ' + lp.pools[c].length + '명</span></div>';
   }).join('') + '</div>' +
-  '<p class="hint" style="margin-top:8px">전체 당첨 ' + total + '명. 반별 당첨자 수 차이는 항상 1 이내로 유지됩니다.</p>' +
-  (empty.length ? '<div class="banner warn">' + empty.map(function (c) { return esc(classById(c).name); }).join(', ') + ' 반은 남은 인원이 0명이라 후보에서 제외됩니다. 이 경우에만 반별 당첨자 수 차이가 1을 넘을 수 있습니다.</div>' : '');
+  '<p class="hint" style="margin-top:8px">전체 당첨 ' + total + '명 · 반별 최대 차이 ' + gap + '명. 많이 뽑힌 반일수록 뽑힐 확률이 낮아지지만 0은 아니어서, 순번이 정해진 느낌 없이 전체적으로 고르게 맞춰집니다.</p>' +
+  (empty.length ? '<div class="banner warn">' + empty.map(function (c) { return esc(classById(c).name); }).join(', ') + ' 반은 남은 인원이 0명이라 후보에서 제외됩니다.</div>' : '');
+}
+
+/* 설정 탭(교사용) 경품 품목·수량 편집 */
+function prizeEditHtml() {
+  var t = prizeTotals();
+  return '<div class="table-wrap"><table><tr><th>경품</th><th>준비 수량</th><th>지급</th><th>남음</th><th></th></tr>' +
+    prizeList().map(function (p) {
+      return '<tr><td class="left"><input type="text" data-pz-name="' + p.id + '" value="' + esc(p.name) + '" style="min-width:8em"></td>' +
+        '<td><input type="number" inputmode="numeric" min="0" step="1" data-pz-qty="' + p.id + '" value="' + num(p.qty) + '" style="width:6em"></td>' +
+        '<td>' + prizeUsed(p.id) + '개</td><td><b>' + prizeLeft(p) + '개</b></td>' +
+        '<td><button type="button" class="btn sm ghost" data-pz-del="' + p.id + '">✕</button></td></tr>';
+    }).join('') + (prizeList().length ? '' : '<tr><td colspan="5" class="muted">경품이 없습니다</td></tr>') + '</table></div>' +
+    '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="btn-pz-add">경품 추가</button>' +
+    '<span class="muted small">총 ' + t.qty + '개 준비 · ' + (t.qty - t.left) + '개 지급 · <b>' + t.left + '개 남음</b></span></div>';
+}
+function bindPrizeEdit(root) {
+  $all('[data-pz-name]', root).forEach(function (el) {
+    el.onchange = function () { var p = prizeById(el.dataset.pzName); if (p) { p.name = el.value.trim() || '경품'; commit(); } };
+  });
+  $all('[data-pz-qty]', root).forEach(function (el) {
+    el.onchange = function () {
+      var p = prizeById(el.dataset.pzQty); if (!p) return;
+      var v = Math.max(0, Math.round(num(el.value)));
+      var used = prizeUsed(p.id);
+      if (v < used) { alert('이미 ' + used + '개를 지급해서 수량을 그보다 줄일 수 없습니다. 먼저 당첨을 취소해 주세요.'); render(); return; }
+      p.qty = v; commit();
+    };
+  });
+  $all('[data-pz-del]', root).forEach(function (b) {
+    b.onclick = function () {
+      var p = prizeById(b.dataset.pzDel); if (!p) return;
+      if (prizeUsed(p.id)) { alert('이미 지급된 경품이라 지울 수 없습니다. 먼저 당첨을 취소해 주세요.'); return; }
+      if (!confirm('"' + p.name + '" 경품을 목록에서 지울까요?')) return;
+      S.lottery.prizes = prizeList().filter(function (x) { return x.id !== p.id; });
+      if (S.lottery.sel === p.id) S.lottery.sel = null;
+      commit();
+    };
+  });
+  var add = $('#btn-pz-add', root);
+  if (add) add.onclick = function () { S.lottery.prizes = prizeList().concat([{ id: newPrizeId(), name: '새 경품', qty: 1 }]); commit(); };
 }
 
 var lotteryBusy = false;
+/* 마지막 추첨 결과: 추첨이 끝나면 화면을 다시 그리므로, 당첨자가 사라지지 않게 여기에 남겨 둔다 */
+var lotteryLast = null;
+function lotteryStageHtml(canDraw, totalLeft) {
+  if (lotteryLast && lotteryLast.list.length) {
+    var one = lotteryLast.list.length === 1;
+    return '<div class="big" id="lottery-big"' + (one ? '' : ' style="font-size:1.5em;line-height:1.5"') + '>' +
+      lotteryLast.list.map(function (p) { return badge(p.classId, 'lg') + ' <b>' + p.no + '번 ' + esc(p.name) + '</b>'; }).join(one ? '' : '<br>') +
+      '<div style="font-size:' + (one ? '.42em' : '.62em') + ';font-weight:800;color:var(--blue-ink);margin-top:8px">' + esc(lotteryLast.prize) + ' 당첨</div></div>';
+  }
+  return '<div class="big" id="lottery-big">' + (canDraw ? '추첨 버튼을 누르세요' : (totalLeft ? '남은 경품이 없습니다' : '남은 인원이 없습니다')) + '</div>';
+}
 TAB_RENDERERS.lottery = function (root) {
   var lp = lotteryPools();
   var totalLeft = CLASS_IDS.reduce(function (a, c) { return a + lp.pools[c].length; }, 0);
+  var pt = prizeTotals();
+  var sel = selectedPrize();
+  var maxPick = Math.min(5, sel ? prizeLeft(sel) : 0, totalLeft);
+  var canDraw = !!sel && maxPick >= 1;
+
   var html = '<div class="card"><h2>경품 추첨 (러키드로우)</h2>' +
-    '<p class="hint">설정 탭의 학생 명단에서 뽑습니다. 뽑힌 학생은 이후 추첨에서 영구 제외되며, 반별 당첨자 수가 가장 적은 반에서만 뽑아 반별 차이가 항상 1 이내로 유지됩니다.</p>' +
-    '<div class="lottery-stage" id="lottery-stage"><div class="muted">남은 인원 ' + totalLeft + '명</div><div class="big" id="lottery-big">추첨 버튼을 누르세요</div><div id="lottery-sub"></div></div>' +
-    '<div class="row" style="margin-top:12px;justify-content:center"><span>한 번에</span><select id="lottery-count" style="width:auto"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option></select>' +
-    '<button type="button" class="btn big primary" id="btn-draw" ' + (totalLeft ? '' : 'disabled') + '>추첨!</button></div>' +
-    '<p class="hint" style="margin-top:10px">반별 당첨 현황은 이 화면에 띄우지 않습니다. 설정 탭의 "경품 추첨 현황"에서 확인하세요.</p></div>' +
-    '<div class="card"><div class="row between"><h2>당첨자 명단 (' + S.lottery.winners.length + '명)</h2><button type="button" class="btn" id="btn-lottery-csv" ' + (S.lottery.winners.length ? '' : 'disabled') + '>CSV 내려받기</button></div>' +
-    '<div class="table-wrap"><table><tr><th>#</th><th>반</th><th>번호</th><th>이름</th><th>시각</th><th></th></tr>' +
-    S.lottery.winners.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td>' + badge(w.classId) + '</td><td>' + w.no + '</td><td><b>' + esc(w.name) + '</b></td><td class="small">' + esc(w.at) + '</td><td><button type="button" class="btn sm danger" data-cancel-win="' + i + '">당첨 취소</button></td></tr>'; }).join('') +
-    (S.lottery.winners.length ? '' : '<tr><td colspan="6" class="muted">아직 당첨자가 없습니다</td></tr>') + '</table></div></div>';
+    '<p class="hint">아래에서 <b>줄 경품을 고른 뒤</b> 추첨하세요. 뽑힌 학생은 이후 추첨에서 영구 제외되고, 그 경품의 남은 수량이 하나 줄어듭니다.</p>' +
+    '<div class="lottery-stage" id="lottery-stage"><div class="muted">남은 인원 ' + totalLeft + '명 · 남은 경품 ' + pt.left + '개</div>' +
+    lotteryStageHtml(canDraw, totalLeft) +
+    '<div id="lottery-sub"></div></div>' +
+    '<div class="row" style="margin-top:12px;justify-content:center;flex-wrap:wrap">' +
+    '<span>' + (sel ? '<b>' + esc(sel.name) + '</b> <span class="muted small">(남은 ' + prizeLeft(sel) + '개)</span>' : '<span class="muted">경품을 고르세요</span>') + '</span>' +
+    '<select id="lottery-count" style="width:auto" ' + (canDraw ? '' : 'disabled') + '>' +
+    (function () { var o = ''; for (var i = 1; i <= Math.max(1, maxPick); i++) o += '<option value="' + i + '">' + i + '명</option>'; return o; })() + '</select>' +
+    '<button type="button" class="btn big primary" id="btn-draw" ' + (canDraw ? '' : 'disabled') + '>추첨!</button></div>' +
+    '<p class="hint" style="margin-top:10px">반별 당첨 현황은 이 화면에 띄우지 않습니다. 설정 탭의 "경품 추첨 현황"에서 확인하세요.</p></div>';
+
+  html += '<div class="card"><div class="row between"><h2>남은 경품</h2><span class="muted small">총 ' + pt.qty + '개 중 <b>' + pt.left + '개</b> 남음</span></div>' +
+    '<p class="hint">탭하면 그 경품으로 바뀝니다. 품목과 수량은 설정 탭에서 고칠 수 있습니다.</p>' +
+    '<div class="prizes">' + prizeList().map(function (p) {
+      var left = prizeLeft(p), q = num(p.qty), on = sel && sel.id === p.id, out = left === 0;
+      var pct = q ? Math.round(left / q * 100) : 0;
+      return '<button type="button" class="prize' + (on ? ' on' : '') + (out ? ' out' : '') + '" data-pz-pick="' + p.id + '"' + (out ? ' disabled' : '') + '>' +
+        (on ? '<span class="tag">선택</span>' : '') +
+        '<span class="nm">' + esc(p.name) + '</span>' +
+        '<span class="n">' + left + '<small>/ ' + q + '개</small></span>' +
+        '<span class="bar"><i style="width:' + pct + '%"></i></span></button>';
+    }).join('') + '</div>' +
+    (prizeList().length ? '' : '<p class="muted">경품이 없습니다. 설정 탭에서 추가하세요.</p>') + '</div>';
+
+  html += '<div class="card"><div class="row between"><h2>당첨자 명단 (' + S.lottery.winners.length + '명)</h2><button type="button" class="btn" id="btn-lottery-csv" ' + (S.lottery.winners.length ? '' : 'disabled') + '>CSV 내려받기</button></div>' +
+    '<div class="table-wrap"><table><tr><th>#</th><th>반</th><th>번호</th><th>이름</th><th>경품</th><th>시각</th><th></th></tr>' +
+    S.lottery.winners.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td>' + badge(w.classId) + '</td><td>' + w.no + '</td><td><b>' + esc(w.name) + '</b></td><td class="left">' + esc(w.prizeName || '-') + '</td><td class="small">' + esc(w.at) + '</td><td><button type="button" class="btn sm danger" data-cancel-win="' + i + '">당첨 취소</button></td></tr>'; }).join('') +
+    (S.lottery.winners.length ? '' : '<tr><td colspan="7" class="muted">아직 당첨자가 없습니다</td></tr>') + '</table></div></div>';
+
   root.innerHTML = html;
-  $('#btn-draw', root).onclick = function () {
+
+  $all('[data-pz-pick]', root).forEach(function (b) {
+    b.onclick = function () { if (lotteryBusy) return; S.lottery.sel = b.dataset.pzPick; lotteryLast = null; commit(); };
+  });
+  var draw = $('#btn-draw', root);
+  if (draw) draw.onclick = function () {
     if (lotteryBusy) return;
-    var n = num($('#lottery-count', root).value, 1);
-    runDraw(n, root);
+    var p = selectedPrize();
+    if (!p) { alert('남은 경품이 없습니다.'); return; }
+    var n = Math.min(num($('#lottery-count', root).value, 1), prizeLeft(p));
+    if (n < 1) { alert('그 경품은 모두 나갔습니다.'); render(); return; }
+    runDraw(n, p, root);
   };
   $('#btn-lottery-csv', root).onclick = function () {
-    var lines = ['순번,반,번호,이름,시각'].concat(S.lottery.winners.map(function (w, i) { return [i + 1, classById(w.classId).name, w.no, w.name, w.at].join(','); }));
+    var lines = ['순번,반,번호,이름,경품,시각'].concat(S.lottery.winners.map(function (w, i) { return [i + 1, classById(w.classId).name, w.no, w.name, w.prizeName || '', w.at].join(','); }));
     downloadText('경품추첨_당첨자_' + todayStr() + '.csv', lines.join('\n'), 'text/csv;charset=utf-8');
   };
   $all('[data-cancel-win]', root).forEach(function (b) {
-    b.onclick = function () { var w = S.lottery.winners[num(b.dataset.cancelWin)]; if (confirm(classById(w.classId).name + ' ' + w.no + '번 ' + w.name + ' 당첨을 취소하고 명단에 복귀시킬까요?')) { S.lottery.winners.splice(num(b.dataset.cancelWin), 1); commit(); } };
+    b.onclick = function () {
+      var w = S.lottery.winners[num(b.dataset.cancelWin)];
+      if (!confirm(classById(w.classId).name + ' ' + w.no + '번 ' + w.name + ' 당첨을 취소할까요? 명단에 돌아가고 ' + (w.prizeName ? '"' + w.prizeName + '" 수량도 하나 복구됩니다.' : '수량도 복구됩니다.'))) return;
+      S.lottery.winners.splice(num(b.dataset.cancelWin), 1); lotteryLast = null; commit();
+    };
   });
 };
-function runDraw(n, root) {
+
+function runDraw(n, prize, root) {
   lotteryBusy = true;
+  lotteryLast = null;
   var big = $('#lottery-big', root), sub = $('#lottery-sub', root), btn = $('#btn-draw', root);
   btn.disabled = true;
+  big.removeAttribute('style');
+  big.textContent = '';
   var picked = [];
   var step = function () {
     if (picked.length >= n) { lotteryBusy = false; commit(); return; }
@@ -2431,11 +2591,13 @@ function runDraw(n, root) {
       big.innerHTML = badge(r.classId, 'lg') + ' ' + r.no + '번 ' + esc(r.name);
       if (Date.now() - t0 >= dur) {
         clearInterval(iv); big.classList.remove('spin');
-        big.innerHTML = '' + badge(w.classId, 'lg') + ' <b>' + w.no + '번 ' + esc(w.name) + '</b>';
-        S.lottery.winners.push({ classId: w.classId, no: w.no, name: w.name, at: new Date().toLocaleTimeString('ko-KR') });
+        big.innerHTML = '' + badge(w.classId, 'lg') + ' <b>' + w.no + '번 ' + esc(w.name) + '</b><div style="font-size:.42em;font-weight:800;color:var(--blue-ink);margin-top:6px">' + esc(prize.name) + '</div>';
+        S.lottery.winners.push({ classId: w.classId, no: w.no, name: w.name, prize: prize.id, prizeName: prize.name, at: new Date().toLocaleTimeString('ko-KR') });
         saveState();
         picked.push(w);
-        sub.innerHTML = picked.map(function (p) { return badge(p.classId) + ' ' + p.no + '번 ' + esc(p.name); }).join(' · ');
+        lotteryLast = { list: picked.slice(), prize: prize.name };
+        sub.innerHTML = picked.map(function (p) { return badge(p.classId) + ' ' + p.no + '번 ' + esc(p.name); }).join(' · ') +
+          '<div class="small muted" style="margin-top:4px">' + esc(prize.name) + ' 남은 ' + prizeLeft(prize) + '개</div>';
         beep(880, 0.15); setTimeout(function () { beep(1320, 0.25); }, 160);
         setTimeout(step, 700);
       }
