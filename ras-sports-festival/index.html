@@ -269,8 +269,13 @@ tr.hl { animation: hl 1.7s ease-out; }
 
 /* ===== 대진표 ===== */
 .bracket-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface-2); padding: 18px; }
-.bracket { display: flex; gap: 28px; min-width: max-content; }
-.bracket .col { display: flex; flex-direction: column; min-width: 244px; }
+.bracket { display: flex; gap: 40px; min-width: max-content; position: relative; }
+/* 다음 라운드로 이어지는 연결선 */
+.bracket-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+.bracket-lines path { fill: none; stroke: #c3c0b7; stroke-width: 1.6; }
+.bracket-lines path.won { stroke: var(--blue); stroke-width: 2.6; }
+.bracket .col, .match { position: relative; z-index: 1; }
+.bracket .col { display: flex; flex-direction: column; min-width: 258px; }
 .bracket .col h4 { text-align: center; margin: 0 0 12px; position: sticky; top: 0; background: var(--surface-2); padding: 6px; z-index: 1; font-weight: 900; font-size: .74em; color: var(--blue-ink); letter-spacing: .16em; text-transform: uppercase; }
 .bracket .col .matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; }
 .match { border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); margin: 5px 0; cursor: pointer; overflow: hidden; box-shadow: var(--shadow-s); transition: border-color .14s, box-shadow .14s, transform .12s; }
@@ -282,7 +287,9 @@ tr.hl { animation: hl 1.7s ease-out; }
 .match .side.winner { background: var(--blue-soft); font-weight: 900; }
 .match .side.loser { color: var(--ink-3); }
 .match .side.loser .badge { opacity: .5; }
-.match .side .names { color: var(--ink-3); font-size: .85em; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match .side .nm { font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match .side .no { color: var(--ink-3); font-size: .78em; font-weight: 700; white-space: nowrap; }
+.match .side.loser .no { opacity: .7; }
 .match .side.bye, .match .side.empty { color: var(--ink-3); padding-left: 11px; }
 .match .mark { margin-left: auto; font-size: .74em; font-weight: 900; color: var(--blue-ink); padding-right: 2px; }
 .match .side.loser .mark { color: var(--danger); }
@@ -517,6 +524,7 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 
 /* ===== 인쇄 ===== */
 .print-only { display: none; }
+#print-sheet { display: none; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { background: #fff !important; font-size: 11px; }
@@ -540,6 +548,12 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
   tbody tr:nth-child(even) { background: #fff; }
   .rank1 td, .rank2 td { background: #f0f0f0 !important; }
   .print-only { display: block; }
+  /* 전체 대진 인쇄: 캔버스로 그린 대진표만 한 장씩 */
+  body.print-sheet-on > *:not(#print-sheet) { display: none !important; }
+  body.print-sheet-on #print-sheet { display: block !important; }
+  #print-sheet .sheet { break-after: page; page-break-after: always; text-align: center; }
+  #print-sheet .sheet:last-child { break-after: auto; page-break-after: auto; }
+  #print-sheet canvas { display: block; margin: 0 auto; }
 }
 
 </style>
@@ -635,6 +649,7 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 <div id="kin-board" class="board" aria-live="polite"></div>
 
 <div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+<div id="print-sheet" aria-hidden="true"></div>
 
 <script>
 /* ===================================================================
@@ -1235,7 +1250,10 @@ function classById(id) { for (var i = 0; i < S.classes.length; i++) if (S.classe
 function badge(cid, extraClass) { var c = classById(cid); return '<span class="badge ' + (extraClass || '') + '" style="background:' + esc(c.color) + '">' + esc(c.name) + '</span>'; }
 function teamById(id) { for (var i = 0; i < S.bad.teams.length; i++) if (S.bad.teams[i].id === id) return S.bad.teams[i]; return null; }
 function teamShort(t) { return classById(t.classId).name + ' ' + t.num + '조'; }
-function teamFull(t) { return teamShort(t) + ' (' + (t.p1 || '?') + '·' + (t.p2 || '?') + ')'; }
+/* 학생이 보는 곳에는 조 번호 대신 이름을 쓴다 */
+function teamNames(t) { return (t.p1 || '?') + '·' + (t.p2 || '?'); }
+function teamLabel(t) { return classById(t.classId).name + ' ' + teamNames(t); }
+function teamFull(t) { return teamShort(t) + ' (' + teamNames(t) + ')'; }
 function seedMark(seed) { return seed > 0 ? '<span class="seed" title="' + seed + '번 시드">S' + seed + '</span>' : ''; }
 function todayStr() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function downloadText(filename, text, mime) {
@@ -1650,8 +1668,46 @@ function sideHtml(id, m, pos) {
   if (m.winner === id && m.type === 'bye') mark = '부전승';
   else if (m.winner === id) mark = '승';
   else if (m.winner && m.type === 'forfeit') mark = '몰수';
-  return '<div class="' + cls + '" style="--cls:' + esc(classById(t.classId).color) + '">' + badge(t.classId) + '<b>' + t.num + '조</b>' + seedMark(num(t.seed)) + '<span class="names">' + esc(t.p1) + '·' + esc(t.p2) + '</span><span class="mark">' + mark + '</span></div>';
+  return '<div class="' + cls + '" style="--cls:' + esc(classById(t.classId).color) + '">' + badge(t.classId) + '<b class="nm">' + esc(teamNames(t)) + '</b>' + seedMark(num(t.seed)) + '<span class="no">' + t.num + '조</span><span class="mark">' + mark + '</span></div>';
 }
+
+/* ---------- 대진표 연결선 ----------
+   각 경기 칸의 실제 위치를 재서 다음 라운드 칸까지 꺾은선을 그린다.
+   칸 높이나 글자 크기가 달라져도 항상 맞는다. */
+function drawBracketLines() {
+  var svg = document.getElementById('bracket-lines');
+  var view = document.getElementById('bracket-view');
+  if (!svg || !view) return;
+  var base = view.getBoundingClientRect();
+  var W = view.scrollWidth, H = view.scrollHeight;
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  var boxes = {};
+  $all('.match[data-r]', view).forEach(function (el) {
+    var r = el.getBoundingClientRect();
+    boxes[el.dataset.r + '-' + el.dataset.i] = {
+      left: r.left - base.left, right: r.right - base.left,
+      mid: r.top - base.top + r.height / 2, el: el
+    };
+  });
+  var d = '';
+  Object.keys(boxes).forEach(function (k) {
+    var p = k.split('-'), r = num(p[0]), i = num(p[1]);
+    var from = boxes[k], to = boxes[(r + 1) + '-' + Math.floor(i / 2)];
+    if (!to) return;
+    var midX = (from.right + to.left) / 2;
+    var won = from.el.classList.contains('done') ? ' class="won"' : '';
+    d += '<path' + won + ' d="M' + from.right + ' ' + from.mid + ' H' + midX +
+      ' V' + to.mid + ' H' + to.left + '"/>';
+  });
+  svg.innerHTML = d;
+}
+var bracketLineTimer = null;
+window.addEventListener('resize', function () {
+  clearTimeout(bracketLineTimer);
+  bracketLineTimer = setTimeout(drawBracketLines, 120);
+});
+
 function pushUndo() {
   S.bad.undo.push(JSON.stringify({ results: S.bad.results, third: S.bad.third }));
   if (S.bad.undo.length > 100) S.bad.undo.shift();
@@ -1683,10 +1739,10 @@ function openMatchModal(m) {
   if (!ta || !tb) return;
   openModal('<h2>' + Bracket.ROUND_NAMES[m.r - 1] + ' ' + (m.i + 1) + '경기 · 승자 선택</h2>' +
     '<p>' + badge(ta.classId) + ' ' + esc(teamFull(ta)) + ' <b>vs</b> ' + badge(tb.classId) + ' ' + esc(teamFull(tb)) + '</p>' +
-    '<button type="button" class="btn ok" data-win="a">' + esc(teamShort(ta)) + ' 승</button>' +
-    '<button type="button" class="btn ok" data-win="b">' + esc(teamShort(tb)) + ' 승</button>' +
-    '<button type="button" class="btn warn" data-forfeit="a">' + esc(teamShort(ta)) + ' 몰수패 (미출석·경기 거부) → ' + esc(teamShort(tb)) + ' 진출</button>' +
-    '<button type="button" class="btn warn" data-forfeit="b">' + esc(teamShort(tb)) + ' 몰수패 → ' + esc(teamShort(ta)) + ' 진출</button>' +
+    '<button type="button" class="btn ok" data-win="a">' + esc(teamLabel(ta)) + ' 승</button>' +
+    '<button type="button" class="btn ok" data-win="b">' + esc(teamLabel(tb)) + ' 승</button>' +
+    '<button type="button" class="btn warn" data-forfeit="a">' + esc(teamLabel(ta)) + ' 몰수패 (미출석·경기 거부) → ' + esc(teamLabel(tb)) + ' 진출</button>' +
+    '<button type="button" class="btn warn" data-forfeit="b">' + esc(teamLabel(tb)) + ' 몰수패 → ' + esc(teamLabel(ta)) + ' 진출</button>' +
     (m.winner ? '<button type="button" class="btn danger" data-clear>이 경기 결과 취소 (이후 라운드 결과도 지워짐)</button>' : '') +
     '<button type="button" class="btn" data-close>닫기</button>');
   var md = $('#modal');
@@ -1755,27 +1811,27 @@ TAB_RENDERERS.bad = function (root) {
     var curRound = st.round >= 1 && st.round <= 6 ? rounds[st.round - 1] : null;
     html += '<div class="card no-print"><div class="row between"><h2>3. 진행 · ' + esc(st.text) + '</h2>' +
       '<div class="row"><button type="button" class="btn" id="btn-undo" ' + (S.bad.undo.length ? '' : 'disabled') + '>되돌리기 (' + S.bad.undo.length + ')</button><button type="button" class="btn" id="btn-redo" ' + (S.bad.redo.length ? '' : 'disabled') + '>다시 실행</button>' +
-      '<button type="button" class="btn" id="btn-print-bracket">인쇄</button><button type="button" class="btn" id="btn-png-bracket">PNG 저장</button></div></div>' +
+      '<button type="button" class="btn primary" id="btn-print-bracket">전체 대진 인쇄</button><button type="button" class="btn" id="btn-png-bracket">PNG 저장</button></div></div>' +
       '<p class="hint">경기 블록을 누르면 승자를 고를 수 있습니다. 몰수패도 같은 창에서 처리합니다. 다음 경기 호출판은 현재 라운드의 남은 경기를 코트·턴 순으로 보여줍니다.</p>';
     if (curRound) {
       var items = curRound.filter(function (m) { return m.type !== 'bye' && !m.winner; });
       html += '<h3>다음 경기 호출판 · ' + Bracket.ROUND_NAMES[st.round - 1] + ' (남은 ' + items.length + '경기)</h3><div class="callboard">' + items.map(function (m) {
         var ca = courts[m.key]; var ta = teamById(m.a), tb = teamById(m.b);
         var ready = ta && tb;
-        return '<div class="item" style="' + (ready ? '' : 'opacity:.55') + '"><div class="court">' + ca.turn + '턴 / ' + ca.court + '코트</div><div>' + (ta ? badge(ta.classId) + ' ' + esc(teamShort(ta)) : '<span class="muted">(대기)</span>') + ' <b>vs</b> ' + (tb ? badge(tb.classId) + ' ' + esc(teamShort(tb)) : '<span class="muted">(대기)</span>') + '</div>' +
+        return '<div class="item" style="' + (ready ? '' : 'opacity:.55') + '"><div class="court">' + ca.turn + '턴 / ' + ca.court + '코트</div><div>' + (ta ? badge(ta.classId) + ' <b>' + esc(teamNames(ta)) + '</b> <span class="muted small">' + ta.num + '조</span>' : '<span class="muted">(대기)</span>') + ' <b>vs</b> ' + (tb ? badge(tb.classId) + ' <b>' + esc(teamNames(tb)) + '</b> <span class="muted small">' + tb.num + '조</span>' : '<span class="muted">(대기)</span>') + '</div>' +
           (ready ? '<button type="button" class="btn sm" data-open-match="' + m.key + '" style="margin-top:6px">결과 입력</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
     html += '</div>';
 
     // ---- 4. 대진표 ----
-    html += '<div class="card bracket-card"><h2 class="print-only">RAS 스포츠 축제 · 배드민턴 복식 대진표</h2><div class="bracket-scroll"><div class="bracket" id="bracket-view">' +
+    html += '<div class="card bracket-card"><h2 class="print-only">RAS 스포츠 축제 · 배드민턴 복식 대진표</h2><div class="bracket-scroll"><div class="bracket" id="bracket-view"><svg class="bracket-lines" id="bracket-lines" aria-hidden="true"></svg>' +
       rounds.map(function (ms, ri) {
         return '<div class="col"><h4>' + Bracket.ROUND_NAMES[ri] + '</h4><div class="matches">' + ms.map(function (m) {
           var ca = courts[m.key];
           var clickable = m.a && m.b && m.a !== 'BYE' && m.b !== 'BYE';
           var cls = 'match' + (m.winner && m.type !== 'bye' ? ' done' : '') + (clickable && !m.winner ? ' ready' : '');
-          return '<div class="' + cls + '" ' + (clickable ? 'data-open-match="' + m.key + '"' : '') + '><div class="label">' + (m.i + 1) + '경기' + (ca ? ' · ' + ca.turn + '턴 ' + ca.court + '코트' : '') + '</div>' + sideHtml(m.a, m, 'a') + sideHtml(m.b, m, 'b') + '</div>';
+          return '<div class="' + cls + '" data-r="' + ri + '" data-i="' + m.i + '" ' + (clickable ? 'data-open-match="' + m.key + '"' : '') + '><div class="label">' + (m.i + 1) + '경기' + (ca ? ' · ' + ca.turn + '턴 ' + ca.court + '코트' : '') + '</div>' + sideHtml(m.a, m, 'a') + sideHtml(m.b, m, 'b') + '</div>';
         }).join('') + '</div></div>';
       }).join('') +
       // 3·4위전 열
@@ -1851,8 +1907,9 @@ TAB_RENDERERS.bad = function (root) {
   if (del) del.onclick = function () { if (confirm('대진표와 경기 결과를 모두 지울까요?')) { S.bad.bracket = null; S.bad.results = {}; S.bad.third = null; S.bad.undo = []; S.bad.redo = []; commit(); } };
   var u = $('#btn-undo', root); if (u) u.onclick = badUndo;
   var rd = $('#btn-redo', root); if (rd) rd.onclick = badRedo;
-  var pb = $('#btn-print-bracket', root); if (pb) pb.onclick = function () { printSection('print-bracket'); };
+  var pb = $('#btn-print-bracket', root); if (pb) pb.onclick = openBracketPrintModal;
   var pg = $('#btn-png-bracket', root); if (pg) pg.onclick = exportBracketPng;
+  drawBracketLines();
   if (S.bad.bracket) {
     var rounds2 = currentRounds();
     $all('[data-open-match]', root).forEach(function (el) {
@@ -2774,50 +2831,176 @@ function exportVolPng() {
   var rows = st.rows.map(function (r) { var c = classById(r.classId); return [{ text: r.rank + '위', bold: true }, { text: c.name, color: c.color, bold: true }, r.played, r.w, r.l, r.pf, r.pa, (r.diff > 0 ? '+' : '') + r.diff, { text: r.reason || '', size: 12 }, { text: fmt(r.points), bold: true }]; });
   drawTablePng('RAS 스포츠 축제 · 배구 리그전 순위표', ['순위', '반', '경기', '승', '패', '득점', '실점', '득실차', '순위 결정 기준', '반영 점수'], rows, [70, 90, 60, 60, 60, 70, 70, 80, 260, 100], '배구순위표_' + todayStr() + '.png');
 }
-function exportBracketPng() {
-  var rounds = currentRounds(); if (!rounds) return;
-  var scale = 2, colW = 230, gap = 40, unit = 58, boxH = 50, top = 90, left = 20;
-  var width = left * 2 + 7 * colW + 6 * gap;
-  var height = top + 32 * unit + 40;
-  var cv = document.createElement('canvas'); cv.width = width * scale; cv.height = height * scale;
+/* 대진표를 캔버스로 그린다. 화면·PNG·인쇄가 모두 이 함수를 쓴다.
+   opt: { r0, r1, i0, count, title, sub, third, unit, boxH, colW } */
+function buildBracketCanvas(opt) {
+  var rounds = currentRounds(); if (!rounds) return null;
+  var scale = 2;
+  var colW = opt.colW || 240, gap = 40;
+  var unit = opt.unit || 58, boxH = opt.boxH || 50;
+  var top = 118, left = 22;
+  var nCols = (opt.r1 - opt.r0 + 1) + (opt.third ? 1 : 0);
+  var width = left * 2 + nCols * colW + (nCols - 1) * gap;
+  var height = top + opt.count * unit + 40 + (opt.third ? Math.max(0, 200 - opt.count * unit / 2) : 0);
+  var cv = document.createElement('canvas');
+  cv.width = width * scale; cv.height = height * scale;
   var ctx = cv.getContext('2d'); ctx.scale(scale, scale);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#111'; ctx.font = '900 24px ' + CANVAS_FONT; ctx.textBaseline = 'middle';
-  ctx.fillText('RAS 스포츠 축제 · 배드민턴 복식 대진표 (' + new Date().toLocaleDateString('ko-KR') + ')', left, 30);
-  var third = thirdPlaceInfo(rounds);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#111'; ctx.font = '900 24px ' + CANVAS_FONT;
+  ctx.fillText(opt.title || 'RAS 스포츠 축제 · 배드민턴 복식 대진표', left, 32);
+  ctx.fillStyle = '#555'; ctx.font = '700 13px ' + CANVAS_FONT;
+  ctx.fillText((opt.sub ? opt.sub + '   ·   ' : '') + new Date().toLocaleDateString('ko-KR'), left, 58);
+
+  var fs = Math.max(11, Math.round(boxH * 0.26));      // 이름 글자 크기
+  var fsSmall = Math.max(9, Math.round(boxH * 0.2));
   var sideText = function (id, m, x, y, w) {
-    if (id === 'BYE') { ctx.fillStyle = '#777'; ctx.font = 'italic 600 12px ' + CANVAS_FONT; ctx.fillText('부전승', x + 6, y); return; }
-    if (!id) { ctx.fillStyle = '#999'; ctx.font = '600 12px ' + CANVAS_FONT; ctx.fillText('(대기)', x + 6, y); return; }
+    if (id === 'BYE') { ctx.fillStyle = '#777'; ctx.font = 'italic 600 ' + fs + 'px ' + CANVAS_FONT; ctx.textAlign = 'left'; ctx.fillText('부전승', x + 8, y); return; }
+    if (!id) { ctx.fillStyle = '#999'; ctx.font = '600 ' + fs + 'px ' + CANVAS_FONT; ctx.textAlign = 'left'; ctx.fillText('(대기)', x + 8, y); return; }
     var t = teamById(id); if (!t) return; var c = classById(t.classId);
-    if (m.winner === id) { ctx.fillStyle = '#d1fae5'; ctx.fillRect(x + 1, y - 11, w - 2, 22); }
-    ctx.fillStyle = c.color; ctx.fillRect(x + 4, y - 8, 34, 16); ctx.fillStyle = '#fff'; ctx.font = '900 10px ' + CANVAS_FONT; ctx.textAlign = 'center'; ctx.fillText(c.name, x + 21, y); ctx.textAlign = 'left';
-    ctx.fillStyle = m.winner && m.winner !== id ? '#888' : '#111'; ctx.font = '800 12px ' + CANVAS_FONT;
-    var label = t.num + '조' + (num(t.seed) ? ['', '①', '②', '③', '④'][num(t.seed)] : '') + ' ' + t.p1 + '·' + t.p2;
-    ctx.fillText(label.length > 16 ? label.slice(0, 16) + '…' : label, x + 42, y);
-    if (m.winner === id) { ctx.fillStyle = '#047857'; ctx.font = '900 11px ' + CANVAS_FONT; ctx.textAlign = 'right'; ctx.fillText(m.type === 'bye' ? '부전승' : m.type === 'forfeit' ? '몰수승' : '승', x + w - 4, y); ctx.textAlign = 'left'; }
+    if (m.winner === id) { ctx.fillStyle = '#e9ecfd'; ctx.fillRect(x + 1, y - boxH / 4 + 1, w - 2, boxH / 2 - 2); }
+    var bw = Math.round(fs * 2.9);
+    ctx.fillStyle = c.color; ctx.fillRect(x + 5, y - fs * 0.7, bw, fs * 1.4);
+    ctx.fillStyle = '#fff'; ctx.font = '900 ' + fsSmall + 'px ' + CANVAS_FONT; ctx.textAlign = 'center';
+    ctx.fillText(c.name, x + 5 + bw / 2, y);
+    ctx.textAlign = 'left';
+    var dim = m.winner && m.winner !== id;
+    var nameX = x + 10 + bw;
+    var numText = t.num + '조' + (num(t.seed) ? ' ' + ['', '①', '②', '③', '④'][num(t.seed)] : '');
+    // 부전승은 맞은편 칸에 이미 '부전승'이라고 적히므로 여기서는 생략해 이름 자리를 넓힌다
+    var markText = m.winner === id && m.type !== 'bye' ? (m.type === 'forfeit' ? '몰수승' : '승') : '';
+    // 오른쪽에 들어갈 글자 폭을 먼저 재서 이름이 겹치지 않게 자른다
+    ctx.font = '700 ' + fsSmall + 'px ' + CANVAS_FONT;
+    var numW = ctx.measureText(numText).width;
+    var markW = markText ? ctx.measureText(markText).width + 8 : 0;
+    var maxNameW = w - (nameX - x) - numW - markW - 9;
+    ctx.font = '800 ' + fs + 'px ' + CANVAS_FONT;
+    var names = teamNames(t);
+    while (names.length > 2 && ctx.measureText(names).width > maxNameW) names = names.slice(0, -1);
+    if (names !== teamNames(t)) names = names.slice(0, -1) + '…';
+    ctx.fillStyle = dim ? '#8b8b8b' : '#111';
+    ctx.fillText(names, nameX, y);
+    var nw = ctx.measureText(names).width;
+    ctx.fillStyle = dim ? '#aaa' : '#777'; ctx.font = '700 ' + fsSmall + 'px ' + CANVAS_FONT;
+    ctx.fillText(numText, nameX + nw + 7, y);
+    if (markText) {
+      ctx.fillStyle = '#2743e3'; ctx.font = '900 ' + fsSmall + 'px ' + CANVAS_FONT; ctx.textAlign = 'right';
+      ctx.fillText(markText, x + w - 5, y);
+      ctx.textAlign = 'left';
+    }
   };
-  var centerY = function (r, i) { return top + (i + 0.5) * unit * Math.pow(2, r); };
-  rounds.forEach(function (ms, r) {
-    var x = left + r * (colW + gap);
-    ctx.fillStyle = '#111'; ctx.font = '900 15px ' + CANVAS_FONT; ctx.textAlign = 'center'; ctx.fillText(Bracket.ROUND_NAMES[r], x + colW / 2, top - 20); ctx.textAlign = 'left';
-    ms.forEach(function (m, i) {
-      var cy = centerY(r, i);
-      ctx.strokeStyle = m.winner && m.type !== 'bye' ? '#047857' : '#9ca3af'; ctx.lineWidth = 1.5;
-      ctx.fillStyle = '#fff'; ctx.fillRect(x, cy - boxH / 2, colW, boxH); ctx.strokeRect(x, cy - boxH / 2, colW, boxH);
-      ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + colW, cy); ctx.stroke();
-      sideText(m.a, m, x, cy - boxH / 4, colW); sideText(m.b, m, x, cy + boxH / 4, colW);
-      if (r < 5) { // 다음 라운드 연결선
-        var ny = centerY(r + 1, Math.floor(i / 2)); var nx = x + colW + gap;
-        ctx.strokeStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(x + colW, cy); ctx.lineTo(x + colW + gap / 2, cy); ctx.lineTo(x + colW + gap / 2, ny); ctx.lineTo(nx, ny); ctx.stroke();
+  var centerY = function (r, i) {
+    var step = Math.pow(2, r - opt.r0);
+    var first = Math.floor(opt.i0 / step);
+    return top + ((i - first) + 0.5) * unit * step;
+  };
+  var drawBox = function (m, x, cy, w) {
+    ctx.strokeStyle = m && m.winner && m.type !== 'bye' ? '#2743e3' : '#b9b6ad';
+    ctx.lineWidth = m && m.winner && m.type !== 'bye' ? 2 : 1.4;
+    ctx.fillStyle = '#fff'; ctx.fillRect(x, cy - boxH / 2, w, boxH);
+    ctx.strokeRect(x, cy - boxH / 2, w, boxH);
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + w, cy); ctx.stroke();
+  };
+  for (var r = opt.r0; r <= opt.r1; r++) {
+    var x = left + (r - opt.r0) * (colW + gap);
+    var step = Math.pow(2, r - opt.r0);
+    var first = Math.floor(opt.i0 / step);
+    var cnt = Math.max(1, Math.floor(opt.count / step));
+    ctx.fillStyle = '#434b58'; ctx.font = '900 15px ' + CANVAS_FONT; ctx.textAlign = 'center';
+    ctx.fillText(Bracket.ROUND_NAMES[r], x + colW / 2, top - 26); ctx.textAlign = 'left';
+    for (var i = first; i < first + cnt && i < rounds[r].length; i++) {
+      var m = rounds[r][i], cy = centerY(r, i);
+      drawBox(m, x, cy, colW);
+      sideText(m.a, m, x, cy - boxH / 4, colW);
+      sideText(m.b, m, x, cy + boxH / 4, colW);
+      if (r < opt.r1) {   // 다음 라운드로 잇는 실선
+        var ny = centerY(r + 1, Math.floor(i / 2)), midX = x + colW + gap / 2;
+        ctx.strokeStyle = m.winner ? '#2743e3' : '#b9b6ad';
+        ctx.lineWidth = m.winner ? 2 : 1.4;
+        ctx.beginPath(); ctx.moveTo(x + colW, cy); ctx.lineTo(midX, cy); ctx.lineTo(midX, ny); ctx.lineTo(x + colW + gap, ny); ctx.stroke();
       }
-    });
-  });
-  // 3·4위전
-  var tx = left + 6 * (colW + gap), ty = centerY(5, 0) + 120;
-  ctx.fillStyle = '#111'; ctx.font = '900 15px ' + CANVAS_FONT; ctx.textAlign = 'center'; ctx.fillText('3·4위전 (반 점수 무관)', tx + colW / 2, ty - boxH / 2 - 14); ctx.textAlign = 'left';
-  ctx.strokeStyle = '#9ca3af'; ctx.strokeRect(tx, ty - boxH / 2, colW, boxH); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + colW, ty); ctx.stroke();
-  if (third) { sideText(third.a, third, tx, ty - boxH / 4, colW); sideText(third.b, third, tx, ty + boxH / 4, colW); }
+    }
+  }
+  if (opt.third) {
+    var third = thirdPlaceInfo(rounds);
+    var tx = left + (opt.r1 - opt.r0 + 1) * (colW + gap);
+    var ty = height - 80;
+    ctx.fillStyle = '#434b58'; ctx.font = '900 15px ' + CANVAS_FONT; ctx.textAlign = 'center';
+    ctx.fillText('3·4위전', tx + colW / 2, top - 26); ctx.textAlign = 'left';
+    drawBox(third, tx, ty, colW);
+    if (third) { sideText(third.a, third, tx, ty - boxH / 4, colW); sideText(third.b, third, tx, ty + boxH / 4, colW); }
+    else { ctx.fillStyle = '#999'; ctx.font = '600 ' + fs + 'px ' + CANVAS_FONT; ctx.fillText('준결승이 끝나면 정해집니다', tx + 10, ty); }
+  }
+  return cv;
+}
+
+function exportBracketPng() {
+  var cv = buildBracketCanvas({ r0: 0, r1: 5, i0: 0, count: 32, third: true, sub: '전체 대진' });
+  if (!cv) return;
   canvasDownload(cv, '배드민턴대진표_' + todayStr() + '.png');
+}
+
+/* ---------- 전체 대진 인쇄 ---------- */
+function bracketPrintPages(mode) {
+  var N = S.bad.teams.length;
+  if (mode === 'one') {
+    return [{ r0: 0, r1: 5, i0: 0, count: 32, third: true, sub: '전체 대진 · ' + N + '조' }];
+  }
+  var pages = [];
+  for (var q = 0; q < 4; q++) {
+    pages.push({
+      r0: 0, r1: 3, i0: q * 8, count: 8, unit: 76, boxH: 64, colW: 280,
+      title: 'RAS 스포츠 축제 · 배드민턴 복식 대진표 (' + (q + 1) + '/5)',
+      sub: '1회전 ' + (q * 8 + 1) + '~' + (q * 8 + 8) + '경기 → 8강'
+    });
+  }
+  pages.push({
+    r0: 4, r1: 5, i0: 0, count: 2, unit: 190, boxH: 92, colW: 330, third: true,
+    title: 'RAS 스포츠 축제 · 배드민턴 복식 대진표 (5/5)',
+    sub: '준결승 · 결승 · 3·4위전'
+  });
+  return pages;
+}
+function printBracketSheets(mode) {
+  var host = document.getElementById('print-sheet');
+  if (!host) return;
+  host.innerHTML = '';
+  var pages = bracketPrintPages(mode);
+  var PAGE_W = 281, PAGE_H = 194;   // A4 가로, 여백 8mm 뺀 안쪽 크기(mm)
+  pages.forEach(function (pg) {
+    var cv = buildBracketCanvas(pg);
+    if (!cv) return;
+    var wmm = cv.width / 2 * 25.4 / 96, hmm = cv.height / 2 * 25.4 / 96;
+    var k = Math.min(PAGE_W / wmm, PAGE_H / hmm);
+    cv.style.width = (wmm * k).toFixed(1) + 'mm';
+    cv.style.height = (hmm * k).toFixed(1) + 'mm';
+    var d = document.createElement('div');
+    d.className = 'sheet'; d.appendChild(cv); host.appendChild(d);
+  });
+  document.body.classList.add('print-sheet-on');
+  var cleanup = function () {
+    document.body.classList.remove('print-sheet-on');
+    host.innerHTML = '';
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(function () { window.print(); setTimeout(cleanup, 3000); }, 80);
+}
+function openBracketPrintModal() {
+  if (!S.bad.bracket) { alert('먼저 대진표를 만들어 주세요.'); return; }
+  closeModal();
+  openModal('<h3>전체 대진 인쇄</h3>' +
+    '<p class="hint">인쇄 창에서 용지를 <b>A4 · 가로(가로 방향)</b>로 두고, 배율은 100% 그대로 두세요.</p>' +
+    '<button type="button" class="btn big primary" id="pr-big">크게 나눠 찍기 · A4 가로 5장</button>' +
+    '<p class="hint" style="margin:-4px 0 10px">1회전을 네 장에 나눠 담고 준결승·결승·3·4위전을 한 장에 담습니다. 글씨가 커서 학생들에게 나눠 주거나 벽에 붙이기 좋습니다.</p>' +
+    '<button type="button" class="btn big" id="pr-one">한 장에 전부 · A4 가로 1장</button>' +
+    '<p class="hint" style="margin:-4px 0 10px">64강 전체가 한 장에 들어가지만 글씨가 작습니다. 전체 흐름을 볼 때 쓰세요.</p>' +
+    '<button type="button" class="btn" id="pr-cancel">취소</button>');
+  var md = $('#modal');
+  $('#pr-big', md).onclick = function () { closeModal(); printBracketSheets('big'); };
+  $('#pr-one', md).onclick = function () { closeModal(); printBracketSheets('one'); };
+  $('#pr-cancel', md).onclick = closeModal;
 }
 
 
