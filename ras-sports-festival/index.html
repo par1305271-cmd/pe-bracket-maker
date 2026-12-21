@@ -1204,7 +1204,7 @@ function defaultState() {
         { id: 'pz2', name: '요가매트', qty: 2 },
         { id: 'pz3', name: '수능샤프', qty: 20 },
         { id: 'pz4', name: '토레타', qty: 20 },
-        { id: 'pz5', name: '파워에이드', qty: 20 },
+        { id: 'pz5', name: '파워에이드', qty: 40 },
         { id: 'pz6', name: '배드민턴 라켓', qty: 2 }
       ],
       sel: null
@@ -2724,6 +2724,8 @@ function bindPrizeEdit(root) {
 }
 
 var lotteryBusy = false;
+/* 불참으로 무효 처리한 결과를 한 줄로 알려 준다 */
+var lotteryNote = null;
 /* 마지막 추첨 결과: 추첨이 끝나면 화면을 다시 그리므로, 당첨자가 사라지지 않게 여기에 남겨 둔다 */
 var lotteryLast = null;
 function lotteryStageHtml(canDraw, totalLeft) {
@@ -2769,8 +2771,10 @@ TAB_RENDERERS.lottery = function (root) {
     (prizeList().length ? '' : '<p class="muted">경품이 없습니다. 설정 탭에서 추가하세요.</p>') + '</div>';
 
   html += '<div class="card"><div class="row between"><h2>당첨자 명단 (' + S.lottery.winners.length + '명)</h2><button type="button" class="btn" id="btn-lottery-csv" ' + (S.lottery.winners.length ? '' : 'disabled') + '>CSV 내려받기</button></div>' +
+    (lotteryNote ? '<div class="banner ok">' + esc(lotteryNote) + '</div>' : '') +
+    '<p class="hint">당일에 오지 않은 학생은 [불참 · 무효]를 누르세요. 그 경품 수량이 바로 돌아오고, 그 학생도 다시 뽑힐 수 있게 명단으로 돌아갑니다.</p>' +
     '<div class="table-wrap"><table><tr><th>#</th><th>반</th><th>번호</th><th>이름</th><th>경품</th><th>시각</th><th></th></tr>' +
-    S.lottery.winners.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td>' + badge(w.classId) + '</td><td>' + w.no + '</td><td><b>' + esc(w.name) + '</b></td><td class="left">' + esc(w.prizeName || '-') + '</td><td class="small">' + esc(w.at) + '</td><td><button type="button" class="btn sm danger" data-cancel-win="' + i + '">당첨 취소</button></td></tr>'; }).join('') +
+    S.lottery.winners.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td>' + badge(w.classId) + '</td><td>' + w.no + '</td><td><b>' + esc(w.name) + '</b></td><td class="left">' + esc(w.prizeName || '-') + '</td><td class="small">' + esc(w.at) + '</td><td><button type="button" class="btn sm danger" data-cancel-win="' + i + '">불참 · 무효</button></td></tr>'; }).join('') +
     (S.lottery.winners.length ? '' : '<tr><td colspan="7" class="muted">아직 당첨자가 없습니다</td></tr>') + '</table></div></div>';
 
   root.innerHTML = html;
@@ -2794,8 +2798,14 @@ TAB_RENDERERS.lottery = function (root) {
   $all('[data-cancel-win]', root).forEach(function (b) {
     b.onclick = function () {
       var w = S.lottery.winners[num(b.dataset.cancelWin)];
-      if (!confirm(classById(w.classId).name + ' ' + w.no + '번 ' + w.name + ' 당첨을 취소할까요? 명단에 돌아가고 ' + (w.prizeName ? '"' + w.prizeName + '" 수량도 하나 복구됩니다.' : '수량도 복구됩니다.'))) return;
-      S.lottery.winners.splice(num(b.dataset.cancelWin), 1); lotteryLast = null; commit();
+      var who = classById(w.classId).name + ' ' + w.no + '번 ' + w.name;
+      if (!confirm(who + ' 학생의 당첨을 무효로 할까요?\n\n' +
+        (w.prizeName ? '· "' + w.prizeName + '" 1개가 남은 경품으로 돌아옵니다.\n' : '') +
+        '· 이 학생은 다시 뽑힐 수 있게 명단으로 돌아갑니다.')) return;
+      S.lottery.winners.splice(num(b.dataset.cancelWin), 1);
+      lotteryLast = null;
+      lotteryNote = who + ' 무효 처리 — ' + (w.prizeName ? '"' + w.prizeName + '" 1개를 되돌렸고, ' : '') + '다시 뽑힐 수 있습니다.';
+      commit();
     };
   });
 };
@@ -2803,6 +2813,7 @@ TAB_RENDERERS.lottery = function (root) {
 function runDraw(n, prize, root) {
   lotteryBusy = true;
   lotteryLast = null;
+  lotteryNote = null;
   var big = $('#lottery-big', root), sub = $('#lottery-sub', root), btn = $('#btn-draw', root);
   btn.disabled = true;
   big.removeAttribute('style');
