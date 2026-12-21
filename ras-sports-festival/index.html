@@ -513,6 +513,15 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .kb-meter i.on { background: #ffe066; }
 .kb-meter span { margin-left: 5px; }
 .kb-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); }
+/* 출전 명단 */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); font-size: .85em; font-weight: 700; }
+.chip b { color: var(--ink-3); font-size: .84em; font-weight: 900; }
+.roster-card h4.rh { margin: 12px 0 6px; font-size: .78em; letter-spacing: .06em; color: var(--ink-3); text-transform: none; }
+.roster-card h4.rh:first-of-type { margin-top: 0; }
+.roster-edit { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.roster-edit > summary { cursor: pointer; font-weight: 800; color: var(--blue-ink); margin-bottom: 10px; }
+.roster-edit textarea { min-height: 0; }
 .kb-setup .sc { border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 12px; background: var(--surface); }
 .kb-setup .sc .sw { height: 10px; border-radius: 5px; margin-bottom: 8px; }
 
@@ -1173,9 +1182,12 @@ function defaultState() {
       timer: { r1: 7, later: 8, vol: 11, kin: 14 }
     },
     bad: { teams: [], bracket: null, results: {}, third: null, undo: [], redo: [] },
-    vol: { games: [null, null, null, null, null, null], manual: {}, live: null },
+    /* roster: 반별 출전 명단. vol은 주전/교체, kin은 1·2·3조 팀(6명씩) */
+    vol: { games: [null, null, null, null, null, null], manual: {}, live: null,
+      roster: { c1: { main: [], sub: [] }, c2: { main: [], sub: [] }, c3: { main: [], sub: [] }, c4: { main: [], sub: [] } } },
     laser: { scores: { c1: [null, null, null, null, null, null, null], c2: [null, null, null, null, null, null, null], c3: [null, null, null, null, null, null, null], c4: [null, null, null, null, null, null, null] }, manual: {} },
-    kin: { rounds: [{}, {}, {}], live: null },
+    kin: { rounds: [{}, {}, {}], live: null,
+      roster: { c1: [[], [], []], c2: [[], [], []], c3: [[], [], []], c4: [[], [], []] } },
     overall: { overrides: {}, extra: { c1: 0, c2: 0, c3: 0, c4: 0 }, cheer: { c1: 0, c2: 0, c3: 0, c4: 0 }, manualRank: {} },
     lottery: {
       winners: [],
@@ -2027,6 +2039,123 @@ function resolveTieGroup(group, played, st) {
   });
 }
 
+/* ---------- 배구·킨볼 출전 명단 ----------
+   반 전체 명단(S.roster)과 달리, 그 종목에 실제로 나가는 학생만 따로 적어 둔다. */
+var ROSTER_OPEN = { vol: false, kin: false };
+
+function volRoster(cid) {
+  if (!S.vol.roster) S.vol.roster = {};
+  var r = S.vol.roster[cid];
+  if (!r || typeof r !== 'object') { r = { main: [], sub: [] }; S.vol.roster[cid] = r; }
+  if (!Array.isArray(r.main)) r.main = [];
+  if (!Array.isArray(r.sub)) r.sub = [];
+  return r;
+}
+function kinRoster(cid, ri) {
+  if (!S.kin.roster) S.kin.roster = {};
+  if (!Array.isArray(S.kin.roster[cid])) S.kin.roster[cid] = [[], [], []];
+  var a = S.kin.roster[cid];
+  while (a.length < 3) a.push([]);
+  if (!Array.isArray(a[ri])) a[ri] = [];
+  return a[ri];
+}
+/* 줄바꿈·쉼표·가운뎃점 아무거나로 끊어도 이름으로 받아 준다 */
+function nameLines(text) {
+  return String(text == null ? '' : text).split(/[\r\n,·]+/)
+    .map(function (x) { return x.replace(/^\s*\d+\s*[.)]?\s*/, '').trim(); })
+    .filter(Boolean);
+}
+function nameChips(list, empty) {
+  if (!list.length) return '<p class="hint" style="margin:2px 0 0">' + (empty || '아직 비어 있습니다') + '</p>';
+  return '<div class="chips">' + list.map(function (n, i) {
+    return '<span class="chip"><b>' + (i + 1) + '</b>' + esc(n) + '</span>';
+  }).join('') + '</div>';
+}
+
+function volRosterCard() {
+  var total = 0; CLASS_IDS.forEach(function (c) { var r = volRoster(c); total += r.main.length + r.sub.length; });
+  return '<div class="card roster-card"><div class="row between"><h2>배구 출전 명단 <span class="muted small">· 모두 ' + total + '명</span></h2>' +
+    '<span class="muted small no-print">반마다 주전 9명 · 교체 4명</span></div>' +
+    '<h2 class="print-only">RAS 스포츠 축제 · 배구 출전 명단</h2>' +
+    '<div class="grid4">' + CLASS_IDS.map(function (c) {
+      var r = volRoster(c);
+      return '<div class="card tight">' +
+        '<div class="row between" style="margin-bottom:10px">' + badge(c, 'lg') +
+        '<span class="muted small">주전 ' + r.main.length + ' · 교체 ' + r.sub.length + '</span></div>' +
+        '<h4 class="rh">주전</h4>' + nameChips(r.main) +
+        '<h4 class="rh">교체</h4>' + nameChips(r.sub) + '</div>';
+    }).join('') + '</div>' +
+    '<details class="roster-edit no-print"' + (ROSTER_OPEN.vol ? ' open' : '') + ' data-roster-toggle="vol">' +
+    '<summary>명단 고치기</summary>' +
+    '<p class="hint">한 줄에 한 명씩 적습니다. 쉼표로 이어 붙여 넣어도 됩니다.</p>' +
+    '<div class="grid4">' + CLASS_IDS.map(function (c) {
+      var r = volRoster(c);
+      return '<div class="card tight">' + badge(c, 'lg') +
+        '<label class="field">주전<textarea rows="9" data-vbr="' + c + ':main">' + esc(r.main.join('\n')) + '</textarea></label>' +
+        '<label class="field">교체<textarea rows="4" data-vbr="' + c + ':sub">' + esc(r.sub.join('\n')) + '</textarea></label></div>';
+    }).join('') + '</div>' +
+    '<div class="row"><button type="button" class="btn primary" id="btn-vbr-save">명단 저장</button>' +
+    '<span class="muted small">저장해야 점수판의 [명단에서 가져오기]에 들어갑니다.</span></div></details></div>';
+}
+function bindVolRoster(root) {
+  var b = $('#btn-vbr-save', root);
+  if (b) b.onclick = function () {
+    $all('[data-vbr]', root).forEach(function (ta) {
+      var p = ta.dataset.vbr.split(':');
+      volRoster(p[0])[p[1]] = nameLines(ta.value);
+    });
+    ROSTER_OPEN.vol = true; commit();
+  };
+}
+
+function kinRosterCard() {
+  var total = 0; CLASS_IDS.forEach(function (c) { [0, 1, 2].forEach(function (ri) { total += kinRoster(c, ri).length; }); });
+  return '<div class="card roster-card"><div class="row between"><h2>킨볼 출전 명단 <span class="muted small">· 모두 ' + total + '명</span></h2>' +
+    '<span class="muted small no-print">반마다 6명씩 세 팀</span></div>' +
+    '<h2 class="print-only">RAS 스포츠 축제 · 킨볼 출전 명단</h2>' +
+    '<div class="grid4">' + CLASS_IDS.map(function (c) {
+      return '<div class="card tight">' + badge(c, 'lg') +
+        [0, 1, 2].map(function (ri) {
+          var l = kinRoster(c, ri);
+          return '<h4 class="rh">' + (ri + 1) + '조 <span class="muted small">' + l.length + '명</span></h4>' + nameChips(l);
+        }).join('') + '</div>';
+    }).join('') + '</div>' +
+    '<details class="roster-edit no-print"' + (ROSTER_OPEN.kin ? ' open' : '') + ' data-roster-toggle="kin">' +
+    '<summary>명단 고치기</summary>' +
+    '<p class="hint">한 줄에 한 명씩 적습니다. 1·2·3조는 경기 순서이고, 한 반의 세 팀은 서로 다른 학생이어야 합니다.</p>' +
+    '<div class="grid4">' + CLASS_IDS.map(function (c) {
+      return '<div class="card tight">' + badge(c, 'lg') +
+        [0, 1, 2].map(function (ri) {
+          return '<label class="field">' + (ri + 1) + '조<textarea rows="6" data-kbr="' + c + ':' + ri + '">' + esc(kinRoster(c, ri).join('\n')) + '</textarea></label>';
+        }).join('') + '</div>';
+    }).join('') + '</div>' +
+    '<div class="row"><button type="button" class="btn primary" id="btn-kbr-save">명단 저장</button>' +
+    '<span class="muted small" id="kbr-warn"></span></div></details></div>';
+}
+function bindKinRoster(root) {
+  var b = $('#btn-kbr-save', root);
+  if (b) b.onclick = function () {
+    var dup = [];
+    CLASS_IDS.forEach(function (c) {
+      var seen = {};
+      [0, 1, 2].forEach(function (ri) {
+        var ta = $('[data-kbr="' + c + ':' + ri + '"]', root);
+        var list = nameLines(ta ? ta.value : '');
+        list.forEach(function (n) { if (seen[n]) dup.push(classById(c).name + ' ' + n); seen[n] = 1; });
+        S.kin.roster[c][ri] = list;
+      });
+    });
+    ROSTER_OPEN.kin = true; commit();
+    if (dup.length) alert('같은 반에서 두 번 이상 들어간 학생이 있습니다:\n' + dup.join(', ') + '\n\n그대로 저장했으니 확인해 주세요.');
+  };
+}
+/* 명단 고치기를 열어 둔 상태를 다시 그려도 유지한다 */
+function bindRosterToggle(root) {
+  $all('[data-roster-toggle]', root).forEach(function (d) {
+    d.ontoggle = function () { ROSTER_OPEN[d.dataset.rosterToggle] = d.open; };
+  });
+}
+
 TAB_RENDERERS.vol = function (root) {
   var stnd = volStandings();
   var lv = S.vol.live;
@@ -2047,6 +2176,7 @@ TAB_RENDERERS.vol = function (root) {
         '<button type="button" class="btn big primary" id="vb-start">경기 진행</button></div>' +
         '<p class="hint" style="margin-top:8px">목표 점수에 닿아도 2점 차가 아니면 듀스로 이어집니다. 상한을 넣으면 그 점수에 먼저 닿는 팀이 이기고, 0으로 두면 2점 차가 날 때까지 계속합니다. 리그 6경기에 있는 조합만 진행할 수 있습니다.</p>') +
     '</div>';
+  html += volRosterCard();
   html += '<div class="card no-print"><h2>배구 리그전 · 점수 입력</h2>' +
     '<p class="hint">15점 랠리포인트 단판 (14:14면 2점 차, 17점 캡). 양 팀 점수를 숫자로 입력하면 승자가 자동 판정됩니다. 동점은 저장되지 않습니다.</p>' +
     '<div class="table-wrap"><table><tr><th>경기</th><th>대진</th><th>점수</th><th>결과</th><th>몰수</th></tr>' +
@@ -2075,6 +2205,8 @@ TAB_RENDERERS.vol = function (root) {
   }
   html += '</div>';
   root.innerHTML = html;
+  bindVolRoster(root);
+  bindRosterToggle(root);
 
   $all('[data-vol]', root).forEach(function (el) {
     el.onchange = function () {
@@ -2238,6 +2370,7 @@ TAB_RENDERERS.kin = function (root) {
             '</select></label></div>';
         }).join('') + '</div>') +
     '</div>';
+  html += kinRosterCard();
   html += '<div class="card"><h2>킨볼 · 1·2·3조 순위 입력</h2>' +
     '<div class="banner info">경기 규칙: 4개 반 동시 경기 → <b>10분 경과</b> 최저점 탈락(4위) → <b>12분 경과</b> 최저점 탈락(3위) → <b>14분 종료</b> 시 최고점 1위, 나머지 2위. 학급을 1·2·3조로 나눠 총 3번 진행하고 점수를 반별로 누적합니다 (반 최대 ' + (S.settings.pts.kin[0] * 3) + '점).</div>' +
     '<div class="grid2">' + S.kin.rounds.map(function (rd, ri) {
@@ -2257,6 +2390,8 @@ TAB_RENDERERS.kin = function (root) {
     '<div class="card"><h2>킨볼 반별 누적 점수</h2><div class="table-wrap"><table><tr><th>반</th><th>1조</th><th>2조</th><th>3조</th><th>합계</th></tr>' +
     CLASS_IDS.map(function (c) { return '<tr><td>' + badge(c) + '</td>' + [0, 1, 2].map(function (i) { return '<td>' + (kp.rounds[i][c] || 0) + '</td>'; }).join('') + '<td><b>' + fmt(kp.total[c]) + '</b></td></tr>'; }).join('') + '</table></div></div>';
   root.innerHTML = html;
+  bindKinRoster(root);
+  bindRosterToggle(root);
   var kbs = $('#kb-start', root);
   if (kbs) kbs.onclick = function () {
     var teams = {};
@@ -3288,8 +3423,10 @@ function volEditRotation() {
   $all('[data-rot-fill]', md).forEach(function (b) {
     b.onclick = function () {
       var side = b.dataset.rotFill, cid = side === 'a' ? L.a : L.b;
-      var names = (S.roster[cid] || []).map(function (s) { return s.name; });
-      if (!names.length) { alert(classById(cid).name + ' 반 명단이 비어 있습니다. 설정 탭에서 명단을 먼저 넣어 주세요.'); return; }
+      var vr = volRoster(cid);
+      var names = vr.main.concat(vr.sub);                 // 배구 출전 명단이 있으면 그것부터
+      if (!names.length) names = (S.roster[cid] || []).map(function (s) { return s.name; });
+      if (!names.length) { alert(classById(cid).name + ' 명단이 비어 있습니다. 배구 탭의 [배구 출전 명단]에서 먼저 넣어 주세요.'); return; }
       $('#rot-' + side, md).value = names.join('\n');
     };
   });
