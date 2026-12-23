@@ -366,7 +366,8 @@ tr.hl { animation: hl 1.7s ease-out; }
 #scoreboard .sb-foot { font-size: 1.3vw; color: var(--ink-3); margin-top: 1vh; font-weight: 700; }
 
 /* ===== 모달 ===== */
-.modal-bg { position: fixed; inset: 0; background: rgba(22, 26, 34, .42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 90; display: none; align-items: center; justify-content: center; padding: 16px; }
+/* 전체화면 점수판(110)에서도 창이 위에 떠야 한다 */
+.modal-bg { position: fixed; inset: 0; background: rgba(22, 26, 34, .42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 120; display: none; align-items: center; justify-content: center; padding: 16px; }
 .modal-bg.on { display: flex; }
 .modal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--s4); max-width: 580px; width: 100%; max-height: 90vh; overflow: auto; box-shadow: 0 24px 60px rgba(22, 26, 34, .22); animation: modalIn .22s ease both; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -483,25 +484,37 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 }
 
 /* 배구 점수판 */
-.vb-body { grid-template-columns: minmax(196px, 17%) 1fr; }
-@media (max-width: 920px) { .vb-body { grid-template-columns: 1fr; } .vb-rot { flex-direction: row; } .vb-rot .rot-card { flex: 1 1 0; min-width: 0; } }
-.vb-rot { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+/* 왼쪽 반 순서 | 점수 | 오른쪽 반 순서. 세로 화면에서는 점수 아래에 두 반을 나란히 둔다 */
+.vb-body { grid-template-columns: minmax(150px, 15%) minmax(0, 1fr) minmax(150px, 15%); }
+@media (max-width: 920px) {
+  .vb-body { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(260px, 1fr) auto; }
+  .vb-body .vb-score { grid-column: 1 / -1; grid-row: 1; }
+  .vb-body .vb-rot { grid-row: 2; max-height: 52vh; }
+}
+.vb-rot { min-height: 0; min-width: 0; overflow: auto; }
 .rot-card { background: var(--surface); border: 1px solid var(--line); border-radius: clamp(14px, 1.2vw, 20px); padding: 11px 13px; box-shadow: var(--shadow-s); }
 .rot-card.serving { box-shadow: 0 10px 26px rgba(22, 26, 34, .14); border-color: var(--cls, var(--blue)); }
-.rot-card h4 { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; font-size: clamp(12px, .95vw, 16px); }
+.rot-card h4 { display: flex; align-items: center; gap: 7px; min-height: 30px; white-space: nowrap; margin-bottom: 8px; font-size: clamp(12px, .95vw, 16px); }
 .rot-card ol { list-style: none; margin: 0; padding: 0; }
-.rot-card li { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 9px; font-size: clamp(12px, 1vw, 16px); color: var(--ink-3); font-weight: 700; }
+.rot-card li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 3px 9px; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; border-radius: 9px; font-size: clamp(14px, 1.15vw, 18px); color: var(--ink-3); font-weight: 700; }
+.rot-card li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rot-card li .in { font-size: 14px; font-weight: 900; opacity: .75; }
+.rot-tip { margin: 5px 0 0; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.rot-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.rot-edit > div { min-width: 0; }
+.pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 6px; }
+.pick-grid .btn { margin-top: 0; justify-content: center; padding-left: 6px; padding-right: 6px; }
 .rot-card li .n { min-width: 1.5em; text-align: right; font-weight: 800; font-size: .84em; opacity: .75; }
-.rot-card li.now { background: var(--cls, var(--blue)); color: #fff; font-weight: 900; font-size: clamp(15px, 1.4vw, 22px); box-shadow: 0 6px 16px rgba(22, 26, 34, .2); }
-.rot-card li.now .n { opacity: .85; }
-.rot-card li.next { background: var(--surface-2); color: var(--ink); font-weight: 800; }
+.rot-card li button.now { background: var(--cls, var(--blue)); color: #fff; font-weight: 900; font-size: clamp(15px, 1.4vw, 22px); box-shadow: 0 6px 16px rgba(22, 26, 34, .2); }
+.rot-card li button.now .n { opacity: .85; }
+.rot-card li button.next { background: var(--surface-2); color: var(--ink); font-weight: 800; }
 .vb-score { display: grid; grid-template-columns: 1fr clamp(112px, 10vw, 190px) 1fr; gap: clamp(8px, 1vw, 18px); align-items: stretch; min-height: 0; }
 .vb-side { position: relative; }
 .vb-serve { text-align: center; min-height: 2.6em; display: flex; align-items: center; justify-content: center; margin-bottom: clamp(10px, 1.3vw, 22px); }
 .vb-serve .pill { display: inline-flex; align-items: center; gap: 10px; background: #fff; color: #111; border-radius: 999px; padding: .3em 1.1em; font-weight: 900; font-size: clamp(17px, 1.95vw, 34px); box-shadow: 0 10px 22px rgba(0, 0, 0, .26); max-width: 100%; }
 .vb-serve .pill .tagline { font-size: .62em; letter-spacing: .14em; opacity: .55; font-weight: 800; }
 .vb-serve .ghost { opacity: .85; font-weight: 700; font-size: clamp(11px, .95vw, 16px); }
-.vb-pm { display: grid; grid-template-columns: clamp(50px, 4.4vw, 76px) 1fr clamp(50px, 4.4vw, 76px); gap: clamp(5px, .6vw, 9px); }
+.vb-pm { display: grid; grid-template-columns: clamp(50px, 4.4vw, 76px) 1fr; gap: clamp(5px, .6vw, 9px); }
 .vb-pm .sb-btn { min-height: clamp(52px, 4.6vw, 76px); font-size: clamp(14px, 1.3vw, 22px); }
 .vb-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .vb-mid .colon { font-size: clamp(26px, 2.6vw, 48px); font-weight: 900; color: var(--ink-3); line-height: 1; }
@@ -527,6 +540,11 @@ footer.site .col b { color: var(--ink-2); font-weight: 800; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); font-size: .85em; font-weight: 700; }
 .chip b { color: var(--ink-3); font-size: .84em; font-weight: 900; }
+.chip-btn { font-family: inherit; color: inherit; min-height: 44px; padding: 5px 14px; cursor: pointer; background: var(--surface); border-color: var(--line-2); touch-action: manipulation; }
+.chip-btn:hover { border-color: var(--blue); }
+.chip-btn.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip-btn.on b { color: #fff; }
+.card.picking { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
 .roster-card h4.rh { margin: 12px 0 6px; font-size: .78em; letter-spacing: .06em; color: var(--ink-3); text-transform: none; }
 .roster-card h4.rh:first-of-type { margin-top: 0; }
 .roster-edit { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
@@ -2097,6 +2115,61 @@ function nameChips(list, empty) {
   }).join('') + '</div>';
 }
 
+/* 서브 순서 정하기: 주전을 누른 차례대로 번호를 매긴다. 주전 배열의 순서가 곧 서브 순서다.
+   names는 시작할 때의 명단 — 그 사이 명단이 바뀌었으면 고르기를 취소한다. */
+var VOL_PICK = null;
+function volPickFor(cid) {
+  if (!VOL_PICK || VOL_PICK.cid !== cid) return null;
+  if (VOL_PICK.names.join('\n') !== volRoster(cid).main.join('\n')) { VOL_PICK = null; return null; }
+  return VOL_PICK;
+}
+function volPickHtml(cid, pk) {
+  var done = pk.order.length;
+  return '<h4 class="rh">' + (done + 1) + '번째로 서브할 학생을 누르세요</h4>' +
+    '<div class="chips">' + pk.names.map(function (n, i) {
+      var at = pk.order.indexOf(i);
+      return '<button type="button" class="chip chip-btn' + (at >= 0 ? ' on' : '') + '" data-vpick="' + i + '"><b>' + (at >= 0 ? at + 1 : '–') + '</b>' + esc(n) + '</button>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin:8px 0">잘못 눌렀으면 그 이름을 다시 누르세요. 마지막 학생까지 누르면 저장됩니다.</p>' +
+    '<div class="row"><button type="button" class="btn sm" data-vpick-reset="1">처음부터</button>' +
+    '<button type="button" class="btn sm ghost" data-vpick-cancel="1">취소</button></div>';
+}
+/* 아직 0:0인 경기가 열려 있으면 새 순서를 바로 넣는다. 점수가 난 뒤에는 건드리지 않는다. */
+function volSyncLiveOrder(cid) {
+  var L = S.vol.live; if (!L || L.sa || L.sb || L.hist.length) return;
+  ['a', 'b'].forEach(function (side) {
+    if (L[side] !== cid) return;
+    L.rot[side] = volRoster(cid).main.slice(); L.idx[side] = 0;
+    if (L.subs) L.subs[side] = [];
+  });
+}
+function volPickTap(i) {
+  var pk = VOL_PICK; if (!pk) return;
+  var at = pk.order.indexOf(i);
+  if (at >= 0) pk.order.splice(at, 1); else pk.order.push(i);
+  if (pk.order.length < pk.names.length) { render(); return; }
+  volRoster(pk.cid).main = pk.order.map(function (k) { return pk.names[k]; });
+  VOL_PICK = null; volSyncLiveOrder(pk.cid); commit();
+}
+/* 명단에서 교체: 들어가는 학생이 나가는 학생의 서브 순서를 그대로 받는다 */
+function volRosterSub(cid, si) {
+  var r = volRoster(cid), inn = r.sub[si]; if (!inn) return;
+  openModal('<h2>' + badge(cid) + ' ' + esc(inn) + ' 학생을 누구 대신 넣을까요?</h2>' +
+    '<p class="hint">고른 학생의 서브 순서를 그대로 이어받고, 고른 학생은 교체 선수로 갑니다.</p>' +
+    '<div class="pick-grid">' + r.main.map(function (n, i) {
+      return '<button type="button" class="btn" data-vsub-out="' + i + '"><b class="muted">' + (i + 1) + '</b> ' + esc(n) + '</button>';
+    }).join('') + '</div><button type="button" class="btn" id="vsub-cancel">취소</button>');
+  var md = $('#modal');
+  $all('[data-vsub-out]', md).forEach(function (b) {
+    b.onclick = function () {
+      var i = num(b.dataset.vsubOut), out = r.main[i];
+      r.main[i] = inn; r.sub[si] = out;
+      closeModal(); volSyncLiveOrder(cid); commit();
+    };
+  });
+  $('#vsub-cancel', md).onclick = closeModal;
+}
+
 function volRosterCard() {
   var total = 0; CLASS_IDS.forEach(function (c) { var r = volRoster(c); total += r.main.length + r.sub.length; });
   return '<div class="card roster-card"><div class="row between"><h2>배구 출전 명단 <span class="muted small">· 모두 ' + total + '명</span></h2>' +
@@ -2104,15 +2177,24 @@ function volRosterCard() {
     '<h2 class="print-only">RAS 스포츠 축제 · 배구 출전 명단</h2>' +
     '<div class="grid4">' + CLASS_IDS.map(function (c) {
       var r = volRoster(c);
-      return '<div class="card tight">' +
+      var pk = volPickFor(c);
+      return '<div class="card tight' + (pk ? ' picking' : '') + '">' +
         '<div class="row between" style="margin-bottom:10px">' + badge(c, 'lg') +
         '<span class="muted small">주전 ' + r.main.length + ' · 교체 ' + r.sub.length + '</span></div>' +
-        '<h4 class="rh">주전</h4>' + nameChips(r.main) +
-        '<h4 class="rh">교체</h4>' + nameChips(r.sub) + '</div>';
+        (pk ? volPickHtml(c, pk) :
+          '<h4 class="rh">주전 · 서브 순서</h4>' + nameChips(r.main) +
+          (r.main.length > 1 ? '<button type="button" class="btn sm no-print" style="margin-top:10px" data-vpick-start="' + c + '">서브 순서 정하기</button>' : '') +
+          '<h4 class="rh">교체</h4>' +
+          (r.main.length && r.sub.length
+            ? '<div class="chips">' + r.sub.map(function (n, i) {
+                return '<button type="button" class="chip chip-btn" data-vsub="' + c + ':' + i + '"><b>' + (i + 1) + '</b>' + esc(n) + '</button>';
+              }).join('') + '</div>'
+            : nameChips(r.sub))) + '</div>';
     }).join('') + '</div>' +
+    '<p class="hint no-print" style="margin-top:10px">주전 번호가 곧 서브 순서입니다. [서브 순서 정하기]를 누르고 서브할 차례대로 이름을 누르세요. 경기를 시작하면 이 순서가 점수판에 그대로 들어갑니다. 교체 선수 이름을 누르면 주전과 자리를 바꾸고, 그 자리의 서브 순서도 이어받습니다.</p>' +
     '<details class="roster-edit no-print"' + (ROSTER_OPEN.vol ? ' open' : '') + ' data-roster-toggle="vol">' +
     '<summary>명단 고치기</summary>' +
-    '<p class="hint">한 줄에 한 명씩 적습니다. 쉼표로 이어 붙여 넣어도 됩니다.</p>' +
+    '<p class="hint">한 줄에 한 명씩, 주전은 서브할 차례대로 적습니다. 쉼표로 이어 붙여 넣어도 됩니다.</p>' +
     '<div class="grid4">' + CLASS_IDS.map(function (c) {
       var r = volRoster(c);
       return '<div class="card tight">' + badge(c, 'lg') +
@@ -2120,17 +2202,28 @@ function volRosterCard() {
         '<label class="field">교체<textarea rows="4" data-vbr="' + c + ':sub">' + esc(r.sub.join('\n')) + '</textarea></label></div>';
     }).join('') + '</div>' +
     '<div class="row"><button type="button" class="btn primary" id="btn-vbr-save">명단 저장</button>' +
-    '<span class="muted small">저장해야 점수판의 [명단에서 가져오기]에 들어갑니다.</span></div></details></div>';
+    '<span class="muted small">저장해야 점수판의 서브 순서에 들어갑니다.</span></div></details></div>';
 }
 function bindVolRoster(root) {
   var b = $('#btn-vbr-save', root);
   if (b) b.onclick = function () {
     $all('[data-vbr]', root).forEach(function (ta) {
       var p = ta.dataset.vbr.split(':');
-      volRoster(p[0])[p[1]] = nameLines(ta.value);
+      var r = volRoster(p[0]), before = r[p[1]].join('\n');
+      r[p[1]] = nameLines(ta.value);
+      if (p[1] === 'main' && r.main.join('\n') !== before) volSyncLiveOrder(p[0]);
     });
-    ROSTER_OPEN.vol = true; commit();
+    VOL_PICK = null; ROSTER_OPEN.vol = true; commit();
   };
+  $all('[data-vpick-start]', root).forEach(function (el) {
+    el.onclick = function () { VOL_PICK = { cid: el.dataset.vpickStart, names: volRoster(el.dataset.vpickStart).main.slice(), order: [] }; render(); };
+  });
+  $all('[data-vpick]', root).forEach(function (el) { el.onclick = function () { volPickTap(num(el.dataset.vpick)); }; });
+  $all('[data-vpick-reset]', root).forEach(function (el) { el.onclick = function () { if (VOL_PICK) VOL_PICK.order = []; render(); }; });
+  $all('[data-vpick-cancel]', root).forEach(function (el) { el.onclick = function () { VOL_PICK = null; render(); }; });
+  $all('[data-vsub]', root).forEach(function (el) {
+    el.onclick = function () { var p = el.dataset.vsub.split(':'); volRosterSub(p[0], num(p[1])); };
+  });
 }
 
 /* 조끼 색에 반을 고르면 그 반이 이 조에 내보내는 6명을 바로 보여 준다 */
@@ -2202,7 +2295,7 @@ TAB_RENDERERS.vol = function (root) {
   for (var vi = 0; vi < 6; vi++) { if (!S.vol.games[vi]) { nextGi = vi; break; } }
   var dft = volGameTeams(nextGi);
   var html = '<div class="card no-print"><h2>점수판으로 경기 진행</h2>' +
-    '<p class="hint">반 두 개를 고르고 [경기 진행]을 누르면 전체화면 점수판이 열립니다. 서브 순서를 넣어 두면 지금 서브할 학생이 크게 표시되고, 서브권이 넘어갈 때마다 다음 학생으로 자동으로 넘어갑니다. 경기가 끝나면 아래 리그표에 바로 반영됩니다.</p>' +
+    '<p class="hint">반 두 개를 고르고 [경기 진행]을 누르면 전체화면 점수판이 열립니다. 아래 출전 명단에서 정한 서브 순서가 자동으로 들어가고, 서브권이 넘어갈 때마다 다음 학생으로 넘어갑니다. 자리를 바꾸면 [코트 체인지]로 화면 좌우를 뒤집으세요. 경기가 끝나면 아래 리그표에 바로 반영됩니다.</p>' +
     (lv
       ? '<div class="banner info">진행 중인 경기가 있습니다 · ' + (lv.gi + 1) + '경기 ' + badge(lv.a) + ' <b>' + lv.sa + '</b> : <b>' + lv.sb + '</b> ' + badge(lv.b) + (lv.ended ? ' <span class="tag ok">종료</span>' : '') +
         '<div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="btn-vb-resume">점수판 열기</button>' +
@@ -3412,7 +3505,10 @@ function volStartGame(a, b, target, cap) {
   if (S.vol.games[gi] && !confirm((gi + 1) + '경기는 이미 점수가 들어 있습니다. 경기가 끝나면 그 점수를 덮어씁니다. 계속할까요?')) return;
   S.vol.live = {
     gi: gi, a: a, b: b, target: Math.max(1, num(target, 15)), cap: num(cap, 0) > 0 ? num(cap, 0) : 0,
-    sa: 0, sb: 0, serve: 'a', rot: { a: [], b: [] }, idx: { a: 0, b: 0 }, hist: [], ended: false
+    sa: 0, sb: 0, serve: 'a', hist: [], ended: false, flip: false,
+    rot: { a: volRoster(a).main.slice(), b: volRoster(b).main.slice() }, idx: { a: 0, b: 0 },
+    served: { a: true, b: false },     // 아직 서브를 안 한 팀은 서브권을 처음 가져올 때 1번부터 시작한다
+    subs: { a: [], b: [] }             // 경기 중 교체 기록 { i: 순번, out, in }
   };
   commit({ noRender: true });
   openVolBoard();
@@ -3422,8 +3518,8 @@ function volLiveOver(L) {
   if (L.cap && hi >= L.cap) return true;
   return hi >= L.target && hi - lo >= 2;
 }
-function volSnap(L) { return JSON.stringify({ sa: L.sa, sb: L.sb, serve: L.serve, idx: L.idx, ended: L.ended }); }
-function volRestore(L, s) { L.sa = s.sa; L.sb = s.sb; L.serve = s.serve; L.idx = s.idx; L.ended = s.ended; }
+function volSnap(L) { return JSON.stringify({ sa: L.sa, sb: L.sb, serve: L.serve, idx: L.idx, served: L.served, ended: L.ended }); }
+function volRestore(L, s) { L.sa = s.sa; L.sb = s.sb; L.serve = s.serve; L.idx = s.idx; if (s.served) L.served = s.served; L.ended = s.ended; }
 function volServerName(side) {
   var L = S.vol.live, r = (L.rot[side] || []);
   if (!r.length) return '';
@@ -3432,7 +3528,13 @@ function volServerName(side) {
 function volNextName(side) {
   var L = S.vol.live, r = (L.rot[side] || []);
   if (!r.length) return '';
-  return r[(L.idx[side] + 1) % r.length] || '';
+  return r[volNextIdx(side)] || '';
+}
+/* 서브권을 가져왔을 때 서브할 순번 */
+function volNextIdx(side) {
+  var L = S.vol.live, n = (L.rot[side] || []).length; if (!n) return 0;
+  var fresh = L.served && !L.served[side];
+  return (L.idx[side] + (fresh ? 0 : 1)) % n;
 }
 function volPoint(side) {
   var L = S.vol.live; if (!L || L.ended) return;
@@ -3440,8 +3542,8 @@ function volPoint(side) {
   if (side === 'a') L.sa++; else L.sb++;
   if (L.serve !== side) {                      // 사이드아웃: 서브권을 가져온 팀만 한 칸 회전
     L.serve = side;
-    var r = L.rot[side] || [];
-    if (r.length) L.idx[side] = (L.idx[side] + 1) % r.length;
+    L.idx[side] = volNextIdx(side);
+    if (L.served) L.served[side] = true;
   }
   if (volLiveOver(L)) { L.ended = true; alarm(); } else beep(880, .07, .12);
   saveState(); renderVolBoard();
@@ -3460,24 +3562,64 @@ function volShiftServer(side, dir) {
 function volSwapServe() {
   var L = S.vol.live; if (!L || L.ended) return;
   L.serve = L.serve === 'a' ? 'b' : 'a';
+  if (L.served) {
+    L.served[L.serve] = true;
+    if (!L.hist.length) L.served[L.serve === 'a' ? 'b' : 'a'] = false;   // 첫 서브 팀을 정하는 중
+  }
   saveState(); renderVolBoard();
+}
+/* 코트 체인지: 화면의 좌우만 바꾼다. 점수·서브권·순서는 그대로 따라간다. */
+function volFlipCourt() {
+  var L = S.vol.live; if (!L) return;
+  L.flip = !L.flip;
+  saveState(); renderVolBoard();
+}
+/* 지금 코트 밖에 있는 학생: 명단 전체 + 이미 나간 학생 − 서브 순서에 있는 학생 */
+function volBench(side) {
+  var L = S.vol.live, vr = volRoster(L[side]);
+  var all = vr.main.concat(vr.sub), left = (L.rot[side] || []).slice();
+  ((L.subs || {})[side] || []).forEach(function (x) { if (all.indexOf(x.out) < 0) all.push(x.out); });
+  return all.filter(function (n) { var k = left.indexOf(n); if (k < 0) return true; left.splice(k, 1); return false; });
+}
+/* 경기 중 교체: 들어오는 학생이 나가는 학생의 순번에 그대로 들어간다 */
+function volSubstitute(side, i) {
+  var L = S.vol.live; if (!L) return;
+  var out = (L.rot[side] || [])[i]; if (!out) return;
+  var bench = volBench(side);
+  openModal('<h2>' + badge(L[side]) + ' ' + esc(out) + ' 학생 교체</h2>' +
+    '<p class="hint">들어올 학생을 누르세요. 서브 순서 ' + (i + 1) + '번을 그대로 이어받습니다.</p>' +
+    (bench.length
+      ? '<div class="pick-grid">' + bench.map(function (n, k) { return '<button type="button" class="btn" data-vb-in="' + k + '">' + esc(n) + '</button>'; }).join('') + '</div>'
+      : '<p class="banner warn">교체할 학생이 없습니다. 교체 선수까지 서브 순서에 들어 있다면 [서브 순서 입력]에서 [명단에서 가져오기]를 눌러 주전만 남겨 주세요.</p>') +
+    '<button type="button" class="btn" id="vb-in-cancel">취소</button>');
+  var md = $('#modal');
+  $all('[data-vb-in]', md).forEach(function (b) {
+    b.onclick = function () {
+      var inn = bench[num(b.dataset.vbIn)];
+      L.rot[side][i] = inn;
+      if (!L.subs) L.subs = { a: [], b: [] };
+      L.subs[side].push({ i: i, out: out, in: inn });
+      closeModal(); saveState(); renderVolBoard();
+    };
+  });
+  $('#vb-in-cancel', md).onclick = closeModal;
 }
 function volEditRotation() {
   var L = S.vol.live; if (!L) return;
   openModal('<h2>서브 순서 입력</h2><p class="hint">한 줄에 한 명씩, 서브를 넣을 차례대로 적습니다. 경기 중에도 고칠 수 있습니다.</p>' +
-    ['a', 'b'].map(function (side) {
+    '<div class="rot-edit">' + (L.flip ? ['b', 'a'] : ['a', 'b']).map(function (side) {
       var cid = side === 'a' ? L.a : L.b;
-      return '<div style="margin-bottom:14px"><div class="row between" style="margin-bottom:6px">' + badge(cid, 'lg') +
+      return '<div><div class="row between" style="margin-bottom:6px">' + badge(cid, 'lg') +
         '<button type="button" class="btn sm" data-rot-fill="' + side + '" style="width:auto;margin:0">명단에서 가져오기</button></div>' +
-        '<textarea rows="6" id="rot-' + side + '" placeholder="김○○&#10;이○○&#10;박○○">' + esc((L.rot[side] || []).join('\n')) + '</textarea></div>';
-    }).join('') +
+        '<textarea rows="10" id="rot-' + side + '" placeholder="김○○&#10;이○○&#10;박○○">' + esc((L.rot[side] || []).join('\n')) + '</textarea></div>';
+    }).join('') + '</div>' +
     '<button type="button" class="btn primary" id="rot-save">저장</button><button type="button" class="btn" id="rot-cancel">취소</button>');
   var md = $('#modal');
   $all('[data-rot-fill]', md).forEach(function (b) {
     b.onclick = function () {
       var side = b.dataset.rotFill, cid = side === 'a' ? L.a : L.b;
       var vr = volRoster(cid);
-      var names = vr.main.concat(vr.sub);                 // 배구 출전 명단이 있으면 그것부터
+      var names = vr.main.slice();                        // 주전만, 정해 둔 서브 순서대로. 교체 선수는 경기 중에 자리를 이어받는다
       if (!names.length) names = (S.roster[cid] || []).map(function (s) { return s.name; });
       if (!names.length) { alert(classById(cid).name + ' 명단이 비어 있습니다. 배구 탭의 [배구 출전 명단]에서 먼저 넣어 주세요.'); return; }
       $('#rot-' + side, md).value = names.join('\n');
@@ -3564,32 +3706,36 @@ function renderVolBoard() {
   function rotHtml(side) {
     var cid = side === 'a' ? L.a : L.b, r = L.rot[side] || [], serving = L.serve === side;
     return '<div class="rot-card' + (serving ? ' serving' : '') + '" style="--cls:' + esc(classById(cid).color) + '">' +
-      '<h4>' + badge(cid) + ' 서브 순서' + (serving ? ' <span class="tag ok">서브권</span>' : '') + '</h4>' +
+      '<h4>' + badge(cid) + (serving ? ' <span class="tag ok">서브권</span>' : ' 서브 순서') + '</h4>' +
       (r.length
         ? '<ol>' + r.map(function (n, i) {
             var now = serving && i === L.idx[side] % r.length;
-            var next = !serving && i === (L.idx[side] + 1) % r.length;
-            return '<li class="' + (now ? 'now' : (next ? 'next' : '')) + '"><span class="n">' + (i + 1) + '</span>' + esc(n) + '</li>';
+            var next = !serving && i === volNextIdx(side);
+            var came = ((L.subs || {})[side] || []).some(function (x) { return x.i === i && x.in === n; });
+            return '<li><button type="button" class="' + (now ? 'now' : (next ? 'next' : '')) + '" data-vb-sub="' + side + ':' + i + '" title="눌러서 교체"><span class="n">' + (i + 1) + '</span><span class="nm">' + esc(n) + '</span>' + (came ? '<span class="in" title="교체로 들어온 학생">↔</span>' : '') + '</button></li>';
           }).join('') + '</ol>'
         : '<p class="hint">아직 이름이 없습니다. 위의 [서브 순서 입력]으로 넣어 주세요.</p>') +
-      (r.length ? '<div class="row" style="margin-top:7px;flex-wrap:nowrap"><button type="button" class="btn sm ghost" data-vb-shift="' + side + ':-1">이전</button><button type="button" class="btn sm ghost" data-vb-shift="' + side + ':1">다음</button></div>' : '') +
+      (r.length ? '<div class="row" style="margin-top:7px;flex-wrap:nowrap"><button type="button" class="btn sm" style="flex:1" data-vb-shift="' + side + ':-1">이전</button><button type="button" class="btn sm" style="flex:1" data-vb-shift="' + side + ':1">다음</button></div><p class="rot-tip">이름을 누르면 교체 (↔ 교체 투입)</p>' : '') +
       '</div>';
   }
+  var lt = L.flip ? 'b' : 'a', rt = L.flip ? 'a' : 'b';       // 화면 왼쪽·오른쪽에 설 팀
   el.innerHTML =
-    '<div class="board-head"><h2>배구 ' + (L.gi + 1) + '경기 ' + badge(L.a) + ' vs ' + badge(L.b) + '</h2>' +
+    '<div class="board-head"><h2>배구 ' + (L.gi + 1) + '경기 ' + badge(L[lt]) + ' vs ' + badge(L[rt]) + '</h2>' +
     '<div class="row"><span class="meta">랠리포인트 · 서브권을 가져오면 그 팀만 한 칸 회전</span>' +
     '<button type="button" class="btn sm" id="vb-edit-rot">서브 순서 입력</button>' +
     '<button type="button" class="btn sm" id="vb-close">닫기</button></div></div>' +
     '<div class="board-body vb-body">' +
-    '<div class="vb-rot">' + rotHtml('a') + rotHtml('b') + '</div>' +
-    '<div class="vb-score">' + sideHtml('a') +
+    '<div class="vb-rot l">' + rotHtml(lt) + '</div>' +
+    '<div class="vb-score">' + sideHtml(lt) +
     '<div class="vb-mid"><div class="colon">:</div>' +
     '<div class="target">목표 ' + L.target + '점<br>' + (L.cap ? L.cap + '점 캡' : '듀스 무제한') + '</div>' +
     (L.ended ? '' : '<button type="button" class="btn sm" id="vb-swap">서브권<br>바꾸기</button>') +
-    '</div>' + sideHtml('b') + '</div></div>' +
+    '<button type="button" class="btn sm primary" id="vb-flip">코트<br>체인지</button>' +
+    '</div>' + sideHtml(rt) + '</div>' +
+    '<div class="vb-rot r">' + rotHtml(rt) + '</div></div>' +
     '<div class="board-note' + (L.ended ? '' : ' warn') + '">' +
     (L.ended
-      ? '<span class="vb-win">경기 종료 — ' + badge(L.sa > L.sb ? L.a : L.b, 'lg') + ' 승 (' + L.sa + ' : ' + L.sb + ')</span>'
+      ? '<span class="vb-win">경기 종료 — ' + badge(L.sa > L.sb ? L.a : L.b, 'lg') + ' 승 (' + Math.max(L.sa, L.sb) + ' : ' + Math.min(L.sa, L.sb) + ')</span>'
       : esc(note)) + '</div>' +
     '<div class="board-foot">' +
     '<button type="button" class="btn" id="vb-undo"' + (L.hist.length ? '' : ' disabled') + '>되돌리기 (' + L.hist.length + ')</button>' +
@@ -3603,6 +3749,8 @@ function renderVolBoard() {
   $('#vb-edit-rot', el).onclick = volEditRotation;
   $('#vb-close', el).onclick = closeVolBoard;
   var sw = $('#vb-swap', el); if (sw) sw.onclick = volSwapServe;
+  $('#vb-flip', el).onclick = volFlipCourt;
+  $all('[data-vb-sub]', el).forEach(function (b) { b.onclick = function () { var p = b.dataset.vbSub.split(':'); volSubstitute(p[0], num(p[1])); }; });
   $('#vb-undo', el).onclick = volUndoPoint;
   $('#vb-save', el).onclick = volSaveResult;
   $('#vb-drop', el).onclick = function () {
